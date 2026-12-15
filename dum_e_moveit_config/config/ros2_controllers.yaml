@@ -1,0 +1,38 @@
+# This config file is used by ros2_control
+controller_manager:
+  ros__parameters:
+    update_rate: 1000  # Hz
+
+    dum_e_manipulator_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+
+    dum_e_hand_controller:
+      type: position_controllers/GripperActionController
+
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+dum_e_manipulator_controller:
+  ros__parameters:
+    joints:
+      - DUM-E_link1_DUM-E_link2_joint
+      - DUM-E_link2_DUM-E_link3_joint
+      - DUM-E_link3_DUM-E_link4_joint
+      - DUM-E_link4_DUM-E_link5_joint
+      - DUM-E_link5_DUM-E_link6_joint
+      - DUM-E_link6_DUM-E_link7_link_joint
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+      
+dum_e_hand_controller:
+  ros__parameters:
+    joint: DUM-E_link1_DUM-E_finger1_link_joint
+    # --- ADD THESE 3 LINES ---
+    stall_timeout: 0.2           # Declare success after 0.2 seconds of not moving (default is 1.0s)
+    stall_velocity_threshold: 0.01 # If velocity drops below this, consider it stalled
+    goal_tolerance: 0.05         # Allow the gripper to stop early when it hits the object

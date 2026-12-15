@@ -1,0 +1,637 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot name="dum_e">
+
+  <link name="world"/>
+    <joint name="world_base_joint" type="fixed">
+      <parent link="world"/>
+      <child link="base_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+    
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="0.000563063613613682 0.00925688846799263 0.0112040845555734"
+        rpy="0 0 0" />
+      <mass
+        value="0.054377809221751" />
+      <inertia
+        ixx="4.53429576188906E-05"
+        ixy="-5.3331824931007E-08"
+        ixz="3.12451806929997E-07"
+        iyy="3.60622625173771E-05"
+        iyz="6.34262450064829E-07"
+        izz="6.14148861311296E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="white">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="DUM-E_link1">
+    <inertial>
+      <origin
+        xyz="-0.00034633379200039 0.00870753756014754 0.0322181650794025"
+        rpy="0 0 0" />
+      <mass
+        value="0.195659399851537" />
+      <inertia
+        ixx="0.000233793536084381"
+        ixy="-2.90062748177997E-07"
+        ixz="7.87653095093756E-07"
+        iyy="0.000147170870031691"
+        iyz="2.80000878978843E-07"
+        izz="0.000325907039073373" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link1.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="base_DUM-E_link1_joint"
+    type="fixed">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="DUM-E_link1" />
+    <axis
+      xyz="0 0 0" />
+  </joint>
+  <link
+    name="DUM-E_link2">
+    <inertial>
+      <origin
+        xyz="-0.00048803 -1.5167E-05 0.093373"
+        rpy="0 0 0" />
+      <mass
+        value="0.073707" />
+      <inertia
+        ixx="2.3204E-05"
+        ixy="-6.7227E-09"
+        ixz="-3.0038E-07"
+        iyy="2.7434E-05"
+        iyz="8.4158E-07"
+        izz="1.4633E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link2.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link1_DUM-E_link2_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0"
+      rpy="0 0 0" />
+    <parent
+      link="DUM-E_link1" />
+    <child
+      link="DUM-E_link2" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-2.356"
+      upper="2.356"
+      effort="0.3"
+      velocity="3.66" />
+    <dynamics
+      damping="0.1" />
+  </joint>
+  <link
+    name="DUM-E_link3">
+    <inertial>
+      <origin
+        xyz="-0.000422108717408329 2.75579578080837E-05 0.070394534828731"
+        rpy="0 0 0" />
+      <mass
+        value="0.0864644727593765" />
+      <inertia
+        ixx="6.76276998442502E-05"
+        ixy="3.9109856353563E-08"
+        ixz="-7.35829012071678E-07"
+        iyy="7.92196121586558E-05"
+        iyz="1.94749899286547E-06"
+        izz="2.77569844723582E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link3.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link2_DUM-E_link3_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.1142"
+      rpy="0 0 0" />
+    <parent
+      link="DUM-E_link2" />
+    <child
+      link="DUM-E_link3" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-2.095"
+      upper="2.095"
+      effort="0.3"
+      velocity="3.66" />
+    <dynamics
+      damping="0.1" />
+  </joint>
+  <link
+    name="DUM-E_link4">
+    <inertial>
+      <origin
+        xyz="-0.000422108717408242 2.75579578078932E-05 0.070394534828731"
+        rpy="0 0 0" />
+      <mass
+        value="0.0864644727593763" />
+      <inertia
+        ixx="6.76276998442501E-05"
+        ixy="3.9109856353559E-08"
+        ixz="-7.35829012071694E-07"
+        iyy="7.92196121586558E-05"
+        iyz="1.94749899286548E-06"
+        izz="2.77569844723581E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link4.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link3_DUM-E_link4_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.1025"
+      rpy="0 0 0" />
+    <parent
+      link="DUM-E_link3" />
+    <child
+      link="DUM-E_link4" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-2.356"
+      upper="2.356"
+      effort="0.3"
+      velocity="3.66" />
+    <dynamics
+      damping="0.1" />
+  </joint>
+  <link
+    name="DUM-E_link5">
+    <inertial>
+      <origin
+        xyz="0.00068593 -0.00054009 0.045339"
+        rpy="0 0 0" />
+      <mass
+        value="0.071865" />
+      <inertia
+        ixx="3.5916E-05"
+        ixy="4.0474E-11"
+        ixz="-1.1E-06"
+        iyy="3.8179E-05"
+        iyz="-1.8044E-07"
+        izz="2.2004E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link5.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.75294 0.75294 0.75294 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link4_DUM-E_link5_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.1025"
+      rpy="0 0 0" />
+    <parent
+      link="DUM-E_link4" />
+    <child
+      link="DUM-E_link5" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-2.356"
+      upper="2.356"
+      effort="0.3"
+      velocity="3.66" />
+    <dynamics
+      damping="0.1" />
+  </joint>
+  <link
+    name="DUM-E_link6">
+    <inertial>
+      <origin
+        xyz="0.0112986981848287 1.0387392968941E-06 0.0434587331068804"
+        rpy="0 0 0" />
+      <mass
+        value="0.0775015471062491" />
+      <inertia
+        ixx="3.55173484860968E-05"
+        ixy="-1.60107149237744E-10"
+        ixz="-6.09638898731291E-06"
+        iyy="5.07081422980299E-05"
+        iyz="-4.04744223168323E-11"
+        izz="3.24857033503313E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link6.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link5_DUM-E_link6_joint"
+    type="revolute">
+    <origin
+      xyz="7E-05 0 0.0695"
+      rpy="0 0 1.5708" />
+    <parent
+      link="DUM-E_link5" />
+    <child
+      link="DUM-E_link6" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="-2.356"
+      upper="2.356"
+      effort="0.3"
+      velocity="3.66" />
+    <dynamics
+      damping="0.1" />
+  </joint>
+  <link
+    name="DUM-E_link7">
+    <inertial>
+      <origin
+        xyz="0.0535963805390463 -7.77608943985108E-06 -0.000474327374553369"
+        rpy="0 0 0" />
+      <mass
+        value="0.0300680529801729" />
+      <inertia
+        ixx="4.86204384919095E-06"
+        ixy="-2.73072611984868E-09"
+        ixz="9.36157162249209E-08"
+        iyy="5.47717632872677E-06"
+        iyz="2.62175278350535E-10"
+        izz="6.75885933474696E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link7.STL" />
+      </geometry>
+      <material
+        name="custom1">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_link7.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link6_DUM-E_link7_link_joint"
+    type="revolute">
+    <origin
+      xyz="0 0 0.05025"
+      rpy="3.1416 -1.5708 0" />
+    <parent
+      link="DUM-E_link6" />
+    <child
+      link="DUM-E_link7" />
+    <axis
+      xyz="-1 0 0" />
+    <limit
+      lower="0"
+      upper="3.142"
+      effort="0.3"
+      velocity="3.66" />
+    <dynamics
+      damping="0.7" />
+  </joint>
+  <link
+    name="DUM-E_finger1_link">
+    <inertial>
+      <origin
+        xyz="0.0186780454265985 -0.00542099321333348 0.0405129787564432"
+        rpy="0 0 0" />
+      <mass
+        value="0.014953983071234" />
+      <inertia
+        ixx="1.84112849689219E-06"
+        ixy="-8.52983447392268E-11"
+        ixz="2.64216521089291E-07"
+        iyy="2.95558163638174E-06"
+        iyz="-1.31001270616461E-10"
+        izz="3.74749987229982E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_finger1_link.STL" />
+      </geometry>
+      <material
+        name="custom2">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_finger1_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link1_DUM-E_finger1_link_joint"
+    type="prismatic">
+    <origin
+      xyz="0.06925 0 0"
+      rpy="-1.5708 0 0" />
+    <parent
+      link="DUM-E_link7" />
+    <child
+      link="DUM-E_finger1_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="0"
+      upper="0.065"
+      effort="50"
+      velocity="8.73" />
+    <dynamics
+      damping="0.1"
+      friction="0.01" />
+  </joint>
+  <link
+    name="DUM-E_finger2_link">
+    <inertial>
+      <origin
+        xyz="0.0186780454266027 -0.00542281582452203 -0.0403513873386655"
+        rpy="0 0 0" />
+      <mass
+        value="0.0149539830712339" />
+      <inertia
+        ixx="1.84112849689219E-06"
+        ixy="8.52983447395361E-11"
+        ixz="-2.64216521089292E-07"
+        iyy="2.95558163638173E-06"
+        iyz="-1.31001270617663E-10"
+        izz="3.74749987229981E-06" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_finger2_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.752941176470588 0.752941176470588 0.752941176470588 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://dum_e_robot_description/meshes/DUM-E_finger2_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="DUM-E_link1_DUM-E_finger2_link_joint"
+    type="prismatic">
+    <origin
+      xyz="0.06925 0 0"
+      rpy="-1.5708 0 0" />
+    <parent
+      link="DUM-E_link7" />
+    <child
+      link="DUM-E_finger2_link" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.065"
+      upper="0"
+      effort="50"
+      velocity="-8.73" />
+    <dynamics
+      damping="0.1"
+      friction="0.01" />
+    <mimic
+      joint="DUM-E_link1_DUM-E_finger1_link_joint"
+      multiplier="-1"
+      offset="0" />
+  </joint>
+
+    <link name="tcp_link"/>
+
+  <!-- Connect it to your last physical link with the correct offset -->
+  <joint name="tcp_joint" type="fixed">
+    <parent link="DUM-E_link7"/>
+    <child link="tcp_link"/>
+    <!-- Adjust XYZ to push the frame forward between the fingers -->
+    <!-- Adjust RPY to make sure the Z-axis points OUT of the fingers -->
+    <origin xyz="0.1 0 0" rpy="0 1.5708 0"/> 
+  </joint>
+
+  <!-- Apply Rubber Physics to Finger 1 -->
+  <gazebo reference="DUM-E_finger1_link">
+    <mu1>1000.0</mu1>
+    <mu2>1000.0</mu2>
+    <kp>100000.0</kp>
+    <kd>100.0</kd>
+    <!-- <max_vel>0.0</max_vel> -->
+    <minDepth>0.002</minDepth>
+  </gazebo>
+  
+  <!-- Apply Rubber Physics to Finger 2 -->
+  <gazebo reference="DUM-E_finger2_link">
+    <mu1>1000.0</mu1>
+    <mu2>1000.0</mu2>
+    <kp>100000.0</kp>
+    <kd>100.0</kd>
+    <!-- <max_vel>0.0</max_vel> -->
+    <minDepth>0.002</minDepth>
+  </gazebo>
+
+
+
+  <gazebo> 
+    <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
+      
+      <robot_param>robot_description</robot_param>
+      <robot_param_node>robot_state_publisher</robot_param_node>
+      <parameters>$(find dum_e_moveit_config)/config/ros2_controllers.yaml</parameters>
+    
+    </plugin>
+  </gazebo>
+
+</robot>

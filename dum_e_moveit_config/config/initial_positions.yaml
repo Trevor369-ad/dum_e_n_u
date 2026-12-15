@@ -1,0 +1,10 @@
+# Default initial positions for dum_e's ros2_control fake system
+
+initial_positions:
+  DUM-E_link1_DUM-E_finger1_link_joint: 0
+  DUM-E_link1_DUM-E_link2_joint: 0
+  DUM-E_link2_DUM-E_link3_joint: 0
+  DUM-E_link3_DUM-E_link4_joint: 0
+  DUM-E_link4_DUM-E_link5_joint: 0
+  DUM-E_link5_DUM-E_link6_joint: 0
+  DUM-E_link6_DUM-E_link7_link_joint: 0

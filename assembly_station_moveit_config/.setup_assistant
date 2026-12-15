@@ -1,0 +1,10 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: assembly_station_description
+    relative_path: urdf/assembly_station_description.urdf.xacro
+  srdf:
+    relative_path: config/assembly_station.srdf
+  package_settings:
+    author_name: Trevor Muhavi
+    author_email: trevormuhavi@gmail.com
+    generated_timestamp: 1793273665

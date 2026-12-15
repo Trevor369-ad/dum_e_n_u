@@ -1,0 +1,238 @@
+{
+ "label": "whatif-A-rpr-wrist",
+ "time": "2026-11-09T22:19:33",
+ "moveit_config": "assembly_station_moveit_config",
+ "robot_name": "assembly_station",
+ "group": "dum_e_manipulator",
+ "base_link": "dum_e_base_link",
+ "tip_link": "dum_e_tcp_link",
+ "frame": "world",
+ "pose": "top_down",
+ "pose_cfg": {
+  "mode": "axis",
+  "direction": [
+   0,
+   0,
+   -1
+  ],
+  "tolerance_deg": 1.0
+ },
+ "approach_axis": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "resolution_m": 0.015,
+ "region": {
+  "resolution": 0.015,
+  "bounds": "auto",
+  "z_min": 0.0,
+  "z_max": 0.15
+ },
+ "ik_solver": {
+  "kinematics_solver": "lma_kinematics_plugin/LMAKinematicsPlugin",
+  "kinematics_solver_search_resolution": 0.005,
+  "kinematics_solver_timeout": 0.005,
+  "orientation_vs_position": 1.0
+ },
+ "urdf_sha1": "dd94d6ff228ef60f70b2c2c580efec3b34bd8da2",
+ "overrides": {
+  "dum_e_DUM-E_link4_DUM-E_link5_joint": {
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  },
+  "dum_e_DUM-E_link5_DUM-E_link6_joint": {
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  "dum_e_DUM-E_link6_DUM-E_link7_joint": {
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  }
+ },
+ "joint_names": [
+  "dum_e_DUM-E_link1_DUM-E_link2_joint",
+  "dum_e_DUM-E_link2_DUM-E_link3_joint",
+  "dum_e_DUM-E_link3_DUM-E_link4_joint",
+  "dum_e_DUM-E_link4_DUM-E_link5_joint",
+  "dum_e_DUM-E_link5_DUM-E_link6_joint",
+  "dum_e_DUM-E_link6_DUM-E_link7_joint"
+ ],
+ "joint_limits_from_moveit": [],
+ "metrics": {
+  "reachable_cells": 7243,
+  "volume_litres": 24.445124999999994,
+  "any_orientation_volume_litres": 90.21037499999998,
+  "fraction_of_any_orientation": 0.2709790863855737,
+  "near_singular_fraction": 0.03106447604583736,
+  "median_conditioning": 0.04953869349623378,
+  "singular_threshold": 0.01,
+  "effective_dof": 6,
+  "mean_manipulability": 0.012072464287134883,
+  "spin_median_coverage": 0.75,
+  "spin_median_window_deg": 270.0,
+  "spin_cells_with_any": 0.9916666666666667,
+  "task_points_ok": 2,
+  "task_points_total": 2,
+  "urdf_sha1": "dd94d6ff228ef60f70b2c2c580efec3b34bd8da2",
+  "overrides": {
+   "dum_e_DUM-E_link4_DUM-E_link5_joint": {
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   },
+   "dum_e_DUM-E_link5_DUM-E_link6_joint": {
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   },
+   "dum_e_DUM-E_link6_DUM-E_link7_joint": {
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "radial_reach_m": [
+   0.021213203435596444,
+   0.2683281572999748
+  ],
+  "z_range_m": [
+   0.0,
+   0.15000000000000002
+  ],
+  "cells_gained_vs_prev": 168,
+  "cells_lost_vs_prev": 11513
+ },
+ "task_points": [
+  {
+   "name": "object1_grasp",
+   "xyz": [
+    -0.12,
+    -0.13,
+    0.07
+   ],
+   "reachable": true,
+   "q": [
+    -0.6227562269737096,
+    0.3745998284586036,
+    0.8523978419752237,
+    -3.6995682915337514e-06,
+    1.9133300731772935,
+    -2.3559848509039187
+   ],
+   "conditioning": 0.03957683173206165,
+   "spin_coverage": 0.75,
+   "spin_window_deg": 270.0,
+   "best_spin_deg": -9.307417148621665,
+   "margin_m": 0.026946383817729957,
+   "hint": ""
+  },
+  {
+   "name": "object1_place",
+   "xyz": [
+    0.12,
+    -0.13,
+    0.07
+   ],
+   "reachable": true,
+   "q": [
+    0.6065787448151255,
+    0.3662645418452899,
+    0.8641142110875034,
+    1.8214128793885617e-05,
+    1.9084516597403731,
+    -2.355669130369168
+   ],
+   "conditioning": 0.04004033967715056,
+   "spin_coverage": 0.75,
+   "spin_window_deg": 270.0,
+   "best_spin_deg": -79.76070732808357,
+   "margin_m": 0.02690553716799081,
+   "hint": ""
+  }
+ ],
+ "structure": {
+  "parallel_groups": [
+   [
+    "J2",
+    "J3"
+   ]
+  ],
+  "wrist": {
+   "joints": [
+    3,
+    4,
+    5
+   ],
+   "max_axis_distance_m": 0.004700000000000013,
+   "spherical": false
+  },
+  "singular_cause": {
+   "pinned": [
+    [
+     "J4",
+     1.0
+    ]
+   ],
+   "parallel_when_singular": [
+    [
+     "J1",
+     "J6"
+    ],
+    [
+     "J2",
+     "J3",
+     "J5"
+    ]
+   ]
+  }
+ },
+ "findings": [
+  {
+   "severity": "info",
+   "title": "No spherical wrist",
+   "text": "The last three axes (J4, J5, J6) do not meet in one point (up to 5 mm apart), so there is no closed-form IK. MoveIt has to use a numerical solver (LMA, pick_ik or TRAC-IK; KDL struggles)."
+  },
+  {
+   "severity": "warn",
+   "title": "27% of the reachable volume works with this pose",
+   "text": "24.45 L of 90.21 L (any orientation) in the evaluated region."
+  },
+  {
+   "severity": "good",
+   "title": "Tool-rotation freedom: 75% of angles",
+   "text": "Of 24 tool rotations about the approach axis, a typical point allows 75% (largest continuous window 270 deg; 99% of sampled points allow at least one). "
+  },
+  {
+   "severity": "good",
+   "title": "Task point 'object1_grasp' reachable",
+   "text": "Margin 27 mm, 75% of tool rotations work."
+  },
+  {
+   "severity": "good",
+   "title": "Task point 'object1_place' reachable",
+   "text": "Margin 27 mm, 75% of tool rotations work."
+  },
+  {
+   "severity": "warn",
+   "title": "vs 'v2.1': volume -38.29 L",
+   "text": "62.73 L -> 24.45 L; effective DOF 6 -> 6; near-singular 98% -> 3%; tool-rotation freedom 0% -> 75%; task points 2/2 -> 2/2."
+  }
+ ],
+ "runtime_s": 32.2
+}

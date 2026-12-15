@@ -1,0 +1,1 @@
+controller_joint_names: ['', 'DUM-E_link1_DUM-E_link2_joint', 'DUM-E_link2_DUM-E_link3_joint', 'DUM-E_link3_DUM-E_link4_joint', 'DUM-E_link4_DUM-E_link5_joint', 'DUM-E_link5_DUM-E_link6_joint', 'DUM-E_link16_DUM-E_link7_link_joint', 'DUM-E_link1_DUM-E_finger1_link_joint', 'DUM-E_link1_DUM-E_finger2_link_joint', ]

@@ -1,0 +1,42 @@
+<?xml version="1.0" ?>
+<robot name="assembly_station" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- The Shared World Link (The Table/Floor) -->
+  <link name="world"/>
+
+  <!-- ============================== -->
+  <!-- ROBOT 1: DUM-E                 -->
+  <!-- ============================== -->
+  <xacro:include filename="$(find dum_e_robot_description)/urdf/dum_e_v2.1.urdf.xacro" />
+  
+  <!-- Spawn Dum-E 30cm to the left -->
+  <xacro:dum_e_arm prefix="dum_e_" parent="world">
+    <origin xyz="0 -0.3 0" rpy="0 0 3.142" />
+  </xacro:dum_e_arm>
+
+  <!-- ============================== -->
+  <!-- ROBOT 2: DUM-U                 -->
+  <!-- ============================== -->
+  <!-- (Assuming you have a dum_u_robot_description package) -->
+  <xacro:include filename="$(find dum_u_robot_description)/urdf/dum_u_v2.1.urdf.xacro" />
+  
+  <!-- Spawn Dum-U 30cm to the right -->
+  <xacro:dum_u_arm prefix="dum_u_" parent="world">
+    <origin xyz="0 0.3 0" rpy="0 0 0" />
+  </xacro:dum_u_arm>
+
+
+  <!-- ============================== -->
+  <!-- GAZEBO ROS 2 CONTROL PLUGIN    -->
+  <!-- ============================== -->
+  <!-- One master plugin controls the whole workspace -->
+  <!-- <gazebo> 
+    <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
+      <robot_param>robot_description</robot_param>
+      <robot_param_node>robot_state_publisher</robot_param_node>
+      We will generate this new yaml file in the Setup Assistant!
+      <parameters>$(find dual_arm_moveit_config)/config/ros2_controllers.yaml</parameters>
+    </plugin>
+  </gazebo> -->
+
+</robot>

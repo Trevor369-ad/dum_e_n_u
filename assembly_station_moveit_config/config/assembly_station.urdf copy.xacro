@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="assembly_station">
+    <xacro:arg name="initial_positions_file" default="initial_positions.yaml" />
+
+    <!-- Import assembly_station urdf file -->
+    <xacro:include filename="$(find assembly_station_description)/urdf/assembly_station_description.urdf.xacro" />
+
+    <!-- Import control_xacro -->
+    <xacro:include filename="assembly_station.ros2_control.xacro" />
+
+
+    <xacro:assembly_station_ros2_control name="FakeSystem" initial_positions_file="$(arg initial_positions_file)"/>
+
+</robot>

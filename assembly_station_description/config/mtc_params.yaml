@@ -1,0 +1,133 @@
+mtc_node:
+  ros__parameters:
+    # --- Object Properties ---
+    object_radius: 0.025
+    object_height: 0.10
+    object_x: 0.18
+    object_y: 0.20
+    object_z: 0.05
+
+    # --- Hand Poses ---
+    hand_open_pose: "open"
+    hand_close_pose: "close"
+
+    # --- General Planning ---
+    connect_timeout: 10.0
+    cartesian_step_size: 0.01
+    cartesian_jump_threshold: 0.0
+
+    # --- Approach Stage ---
+    approach_min_dist: 0.02
+    approach_max_dist: 0.15
+
+    # --- Grasp Stage ---
+    grasp_angle_delta: 0.0218056   #("grasp_angle_delta", M_PI / 48)
+    grasp_max_ik_solutions: 12
+    grasp_min_ik_distance: 0.01
+
+    # TOP-DOWN GRASP ROTATION
+    # 3.14159 rad = 180 degrees. Flips the Z-axis to point straight down!
+    grasp_roll: 0.0  # grasp_roll: 3.14159   
+    grasp_pitch: 1.5708 # 2.3562    
+    grasp_yaw: 0.0        
+
+    # Pull the gripper up by 5cm so the fingers grab the TOP of the cylinder
+    # (Because Z points down, negative Z moves it UP).
+    grasp_offset_x: -0.03 
+    grasp_offset_z: 0.030
+
+    # --- Lift Stage ---
+    lift_min_dist: 0.01
+    lift_max_dist: 0.20
+
+    # Keep poses strictly on the front-half of the cylinder (-90 to +90 degrees)
+    # (-3.14 to 3.14 is the full 360 circle)
+    grasp_min_angle: 1.5708
+    grasp_max_angle: -1.5708
+
+        # ==================================
+    # PLACE STAGE
+    # ==================================
+    # Coordinates for placing the object
+    place_x: -0.25
+    place_y: 0.20   
+    place_z: 0.05 #0.18   # Sitting on the floor
+    
+    # Keep the object perfectly upright
+    place_roll: 0.0
+    place_pitch: 0.0
+    place_yaw: 0.0
+
+    # Distance to move downward before placing
+    lower_min_dist: 0.02
+    lower_max_dist: 0.15
+    
+    # Distance to back away after placing (backing up along gripper -Z axis)
+    retreat_min_dist: 0.01
+    retreat_max_dist: 0.15
+
+
+
+
+
+# ####################complete pick and place parameters for mtc_node####################
+# mtc_node:
+#   ros__parameters:
+#     # --- Object Properties ---
+#     object_radius: 0.02
+#     object_height: 0.10
+#     object_x: 0.35
+#     object_y: 0.00
+#     object_z: 0.05    # Sitting on the floor
+
+#     # --- Hand Poses ---
+#     hand_open_pose: "open"
+#     hand_close_pose: "close"
+
+#     # --- General Planning ---
+#     connect_timeout: 15.0
+#     cartesian_step_size: 0.01
+#     cartesian_jump_threshold: 0.0
+
+#     # ==================================
+#     # PICK STAGE
+#     # ==================================
+#     approach_min_dist: 0.02
+#     approach_max_dist: 0.15
+
+#     grasp_angle_delta: 0.174
+#     grasp_max_ik_solutions: 12
+#     grasp_min_ik_distance: 0.01
+    
+#     grasp_min_angle: 1.5708   
+#     grasp_max_angle: -1.5708  
+
+#     grasp_roll: 3.14159   
+#     grasp_pitch: 0.0
+#     grasp_yaw: 0.0
+#     grasp_offset_z: 0.12 
+#     grasp_offset_x: 0.0
+
+#     lift_min_dist: 0.05
+#     lift_max_dist: 0.20
+
+#     # ==================================
+#     # PLACE STAGE
+#     # ==================================
+#     # Coordinates for placing the object
+#     place_x: 0.35
+#     place_y: 0.20   # 20cm to the left!
+#     place_z: 0.05   # Sitting on the floor
+    
+#     # Keep the object perfectly upright
+#     place_roll: 0.0
+#     place_pitch: 0.0
+#     place_yaw: 0.0
+
+#     # Distance to move downward before placing
+#     lower_min_dist: 0.02
+#     lower_max_dist: 0.15
+    
+#     # Distance to back away after placing (backing up along gripper -Z axis)
+#     retreat_min_dist: 0.05
+#     retreat_max_dist: 0.15

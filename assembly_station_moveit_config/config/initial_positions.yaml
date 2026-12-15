@@ -1,0 +1,17 @@
+# Default initial positions for assembly_station's ros2_control fake system
+
+initial_positions:
+  dum_e_DUM-E_link1_DUM-E_link2_joint: 0
+  dum_e_DUM-E_link2_DUM-E_link3_joint: 0
+  dum_e_DUM-E_link3_DUM-E_link4_joint: 0
+  dum_e_DUM-E_link4_DUM-E_link5_joint: 0
+  dum_e_DUM-E_link5_DUM-E_link6_joint: 0
+  dum_e_DUM-E_link6_DUM-E_link7_joint: 0
+  dum_e_DUM-E_link7_DUM-E_finger1_joint: 0
+  dum_u_DUM-U_link1_DUM-U_link2_joint: 0
+  dum_u_DUM-U_link2_DUM-U_link3_joint: 0
+  dum_u_DUM-U_link3_DUM-U_link4_joint: 0
+  dum_u_DUM-U_link4_DUM-U_link5_joint: 0
+  dum_u_DUM-U_link5_DUM-U_link6_joint: 0
+  dum_u_DUM-U_link6_DUM-U_link7_joint: 0
+  dum_u_DUM-U_link7_DUM-U_finger1_joint: 0

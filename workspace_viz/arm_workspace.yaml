@@ -1,0 +1,88 @@
+# arm_workspace.py configuration.
+# Point it at a MoveIt config package, pick a planning group and a tool pose, give the run a
+# design label, and re-run after every CAD change (new URDF -> rebuild -> source -> run).
+
+# ---- what to evaluate ---------------------------------------------------------------------
+moveit_config: assembly_station_moveit_config  # installed package name (source the workspace first)
+robot_name: auto           # MoveItConfigsBuilder name; auto = taken from the package's .setup_assistant
+group: dum_e_manipulator   # SRDF planning group (a chain). auto = the only chain group
+tip_link: auto             # IK link; auto = the group's chain tip (dum_e_tcp_link)
+approach_axis: [0, 0, 1]   # tool axis in the tip frame that points into the object (gripper approach)
+label: v2.1                # design-iteration name; each label is kept for comparison
+pose: top_down
+
+# ---- task points: positions (world frame, m) that must be reachable with the pose ----------
+# These are TCP targets (where the tip link must be), e.g. grasp/place points.
+task_points:
+  object1_grasp: [-0.12, -0.13, 0.07]   # object1 (z 0.05) + grasp_offset_z 0.02
+  object1_place: [0.12, -0.13, 0.07]
+
+# ---- region ---------------------------------------------------------------------------------
+region:
+  resolution: 0.015        # grid cell size [m]
+  bounds: auto             # auto (whole reach) or world box: {x: [..], y: [..], z: [..]}
+  z_min: 0.0               # world height band to evaluate [m] (null = no limit)
+  z_max: 0.15
+
+# ---- poses ----------------------------------------------------------------------------------
+# mode axis: the approach axis must point along `direction` (world frame unless frame: base);
+#            rotation about it is free (that freedom is what the spin analysis measures).
+# mode full: the tip frame must match rpy_deg exactly.
+poses:
+  top_down:           {mode: axis, direction: [0, 0, -1], tolerance_deg: 1.0}
+  top_down_fixed_yaw: {mode: full, rpy_deg: [180, 0, 180], tolerance_deg: 1.0}
+  angled_45:          {mode: axis, direction: [0.7071, 0, -0.7071], tolerance_deg: 1.0}
+  horizontal_radial:  {mode: axis, direction: radial_out, pitch_down_deg: 0, tolerance_deg: 1.0}
+  angled_radial_45:   {mode: axis, direction: radial_out, pitch_down_deg: 45, tolerance_deg: 1.0}
+
+# ---- analyses -------------------------------------------------------------------------------
+analysis:
+  reference_samples: 300000  # random configurations for the any-orientation volume
+  singular_threshold: 0.01   # conditioning (normalised sigma_min/sigma_max) below this = near-singular
+  spin_samples: 24           # tool rotations about the approach axis tested per point (axis poses)
+  spin_tolerance_deg: 0.25   # how exactly each rotation must be held (MoveIt IK is exact)
+  spin_cells: 600            # random subset of reachable cells for the spin analysis
+  task_point_seeds: 64
+
+# ---- what-if design edits (applied to the URDF before evaluating; MoveIt files untouched) -----
+# Try a change before modelling it in CAD. Keys are URDF joint names; any of:
+#   axis: [x, y, z]   xyz: [x, y, z]   rpy: [r, p, y]   lower: rad   upper: rad
+# Use a new label for what-if runs, e.g. label: v2.1-roll-wrist
+design_overrides: {}
+#  dum_e_DUM-E_link6_DUM-E_link7_joint: {axis: [0, 0, 1]}     # last joint as roll about the tool axis
+#  dum_e_DUM-E_link3_DUM-E_link4_joint: {xyz: [0, 0, 0.12]}   # longer link (was 0.1025)
+
+# ---- MoveIt check (ros2 launch arm_workspace_moveit.launch.py [label:=...]) --------------------
+moveit_check:
+  max_cells: 1500            # random subset of reachable cells (0 = all; ~0.1-1 s per cell)
+  seed_state: home           # SRDF state of the group used as IK seed ('' = zeros)
+  scene_states:              # other groups' SRDF states in the planning scene
+    dum_u_manipulator: home
+  spin_mode: own_first       # own_first: try the geometric solution's tool rotation first
+                             # grid: MTC-like fixed angle grid at a random phase
+  spin_samples: 24
+  ik_timeout: 0.0            # >0: overrides kinematics_solver_timeout for the check's move_group (0 = kinematics.yaml)
+  add_floor: true
+  floor_z: -0.001
+
+floor_check:                 # reject solutions that put any joint frame below the floor
+  enabled: true
+  z_world: 0.0
+  ignore_first_n_frames: 2   # frames from the group base that sit on the floor anyway (base, shoulder)
+
+ik:                          # geometric IK (numpy); usually leave as is
+  iterations: 120
+  position_tolerance: 0.001
+  damping: 0.02
+  max_step_rad: 0.25
+  seeds: 3
+  seed_samples: 2000000
+  seed_cone_deg: 25
+  restart_band_cells: 3
+  propagation_rounds: 400
+  spin_random_restarts: 2
+  random_seed: 0
+
+output:
+  dir: results/arm_workspace # <dir>/<group>__<pose>/<label>.html|json|npz|csv
+  open_browser: false

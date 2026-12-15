@@ -1,0 +1,28 @@
+scene_updater_node:
+  ros__parameters:
+    udp_port: 5005
+    base_frame: "base_link"
+    obj1_name: "object1"
+    obj1_dimensions: [0.05, 0.05, 0.05] # X,Y,Z in meters
+    obj2_name: "object2"
+    obj2_dimensions: [0.05, 0.05, 0.05]
+
+mtc_node:
+  ros__parameters:
+    arm_group_name: "so101_manipulator"
+    hand_group_name: "so101_hand"
+    hand_frame: "gripper_frame_link"
+    
+    gripper_joint_name: "gripper"
+    gripper_open_value: 0.0
+    gripper_close_value: 1.5
+    
+    approach_min_dist: 0.02
+    approach_max_dist: 0.10
+    lift_min_dist: 0.05
+    lift_max_dist: 0.15
+    
+    grasp_offset_z: 0.0
+    grasp_offset_x: 0.0
+    
+    place_surface_offset: 0.055

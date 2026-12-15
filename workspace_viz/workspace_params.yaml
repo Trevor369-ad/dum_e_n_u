@@ -1,0 +1,195 @@
+# =============================================================================
+#  Workspace visualiser parameters  (used by workspace_viz.py)
+#
+#  Run:
+#     python3 workspace_viz.py                         # uses this file
+#     python3 workspace_viz.py --robot dum_u --pose angled_45
+#     python3 workspace_viz.py --res 0.01              # finer grid
+#
+#  Every top-level key below can be overridden on the command line
+#  (see `python3 workspace_viz.py --help`).
+# =============================================================================
+
+# Which robot to analyse: any key under `robots:` (dum_e | dum_u)
+robot: dum_e
+
+# Which end-effector pose to analyse: any key under `poses:`
+pose: top_down
+
+# -----------------------------------------------------------------------------
+#  Robots
+#  urdf        : path to the URDF or xacro *macro* file (relative to this file)
+#  prefix      : value substituted for ${prefix} in the xacro (link names below
+#                are written WITHOUT the prefix)
+#  base_link / tip_link : kinematic chain to analyse (same as the SRDF chain)
+#  xacro_macro : name of the xacro macro in that file (used by the RViz launch
+#                to build the robot model, see workspace_rviz.launch.py)
+#  approach_axis : the gripper's pointing direction, expressed in the tip_link
+#                  frame. For v2.1 the tcp_link z-axis points out of the fingers.
+#  base_pose   : where the robot base sits in the world (taken from
+#                assembly_station_description.urdf.xacro). Results are shown
+#                in the world frame.
+#  joint_limits_override : optional {joint_name: [lower, upper]} in radians, to
+#                analyse with tighter/looser limits than the URDF.
+# -----------------------------------------------------------------------------
+robots:
+  dum_e:
+    urdf: ../dum_e_robot_description/urdf/dum_e_v2.1.urdf.xacro
+    xacro_macro: dum_e_arm
+    prefix: ""
+    base_link: base_link
+    tip_link: tcp_link
+    approach_axis: [0, 0, 1]
+    base_pose:
+      xyz: [0.0, -0.3, 0.0]
+      rpy: [0.0, 0.0, 3.142]
+    joint_limits_override: {}
+
+  dum_u:
+    urdf: ../dum_u_robot_description/urdf/dum_u_v2.1.urdf.xacro
+    xacro_macro: dum_u_arm
+    prefix: ""
+    base_link: base_link
+    tip_link: tcp_link
+    approach_axis: [0, 0, 1]
+    base_pose:
+      xyz: [0.0, 0.3, 0.0]
+      rpy: [0.0, 0.0, 0.0]
+    joint_limits_override: {}
+
+# -----------------------------------------------------------------------------
+#  End-effector poses (add your own; select with `pose:` or --pose)
+#
+#  mode: axis   -> only the gripper's approach axis is constrained; spin about
+#                  that axis is free. Use `direction`:
+#                    [x, y, z]    a fixed direction vector, or
+#                    radial_out   horizontal, pointing away from the base
+#                                 (tilt it down with `pitch_down_deg`)
+#  mode: full   -> the whole orientation is fixed, given as `rpy_deg`
+#                  (roll, pitch, yaw of tip_link, extrinsic XYZ like URDF).
+#
+#  frame: world | base   -> frame `direction` / `rpy_deg` is expressed in.
+#  tolerance_deg         -> how close the orientation must be to count.
+# -----------------------------------------------------------------------------
+poses:
+  top_down:                 # gripper pointing straight down, any wrist spin
+    mode: axis
+    frame: world
+    direction: [0, 0, -1]
+    tolerance_deg: 2.0
+
+  # Straight down AND jaw yaw fixed. NOTE: with a fixed yaw, DUM-E (one wrist
+  # roll, +/-135 deg) can only stay planar, so the result is a thin sheet:
+  # the vertical plane through the base. With the assembly-station base
+  # (yaw 180 deg), rpy [180,0,180] gives that plane; [180,0,0] would need
+  # J1 = 180 deg and leaves only a small patch near the floor.
+  top_down_fixed_yaw:
+    mode: full
+    frame: world
+    rpy_deg: [180, 0, 180]
+    tolerance_deg: 2.0
+
+  angled_45:                # 45 deg down, pointing away from the base
+    mode: axis
+    frame: base
+    direction: radial_out
+    pitch_down_deg: 45
+    tolerance_deg: 2.0
+
+  horizontal_radial:        # horizontal, pointing away from the base
+    mode: axis
+    frame: base
+    direction: radial_out
+    pitch_down_deg: 0
+    tolerance_deg: 2.0
+
+  horizontal_world_x:       # horizontal, pointing along world +X
+    mode: axis
+    frame: world
+    direction: [1, 0, 0]
+    tolerance_deg: 2.0
+
+  bottom_up:                # gripper pointing straight up
+    mode: axis
+    frame: world
+    direction: [0, 0, 1]
+    tolerance_deg: 2.0
+
+# -----------------------------------------------------------------------------
+#  Sampling / IK
+# -----------------------------------------------------------------------------
+grid:
+  resolution: 0.015         # [m] spacing of the candidate-position grid
+  # Bounds in the ROBOT BASE frame. "auto" = derived from random joint samples.
+  bounds: auto #{x: [-0.6, 0.6], y: [-0.6, 0.6], z: [0.0, 0.04]} #auto              # or: {x: [-0.6, 0.6], y: [-0.6, 0.6], z: [-0.2, 0.7]}
+  z_min_world: 0.0          # discard targets below this world height (table)
+  z_max_world: 0.15         # ...and above this one (null = no limit)
+
+ik:
+  position_tolerance: 0.001 # [m]
+  iterations: 120           # damped-least-squares iterations per attempt
+  damping: 0.02
+  max_step_rad: 0.25        # per-iteration joint step clamp
+  # Seeding strategy (see solve_ik docstring):
+  seed_samples: 2000000     # random joint configs used to find warm starts
+  seed_cone_deg: 25         # keep samples whose orientation is within this of target
+  seeds: 3                  # extra random-restart passes near the found region
+  restart_band_cells: 3     # ...on unsolved cells within this many cells of it
+  propagation_rounds: 400   # max flood-fill rounds from solved neighbours
+  random_seed: 0
+
+# Optional rough collision filter: reject IK solutions that put any joint
+# origin / the TCP below this world height (approximate - no mesh collisions).
+floor_check:
+  enabled: true
+  z_world: 0.0
+  ignore_first_n_frames: 2  # base & shoulder sit on the floor anyway
+
+# Also compute the "any orientation" (positional) workspace for comparison.
+reference_workspace:
+  enabled: true
+  samples: 300000
+
+# -----------------------------------------------------------------------------
+#  MoveIt re-check  (moveit_check.py / moveit_check.launch.py)
+#  Every reachable cell is re-solved by move_group's /compute_ik with
+#  collision checking, i.e. with the IK solver + timeout from kinematics.yaml,
+#  the SRDF collision matrix and the planning scene - the same things MTC's
+#  ComputeIK stage uses. "{robot}" is replaced by the robot key (dum_e).
+# -----------------------------------------------------------------------------
+moveit_check:
+  moveit_config: assembly_station_moveit_config
+  srdf: config/assembly_station.srdf          # inside moveit_config package
+  group: "{robot}_manipulator"
+  ik_link: "{robot}_tcp_link"
+  joint_prefix: "{robot}_"
+  frame: world
+  # Seed for the solver = robot state at task start (MTC seeds ComputeIK from
+  # the current state, then random restarts). SRDF named state or joint list.
+  seed_state: home
+  # State of the rest of the station during the check (collision bodies).
+  scene_states:
+    dum_u_manipulator: home
+  # 0 = use the group's kinematics.yaml timeout (what MTC ComputeIK does).
+  ik_timeout: 0.0
+  # axis-mode poses: spins about the approach axis tried per cell (MTC's
+  # GenerateGraspPose samples every grasp_angle_delta). The spin of our own
+  # solution is always tried first.
+  spin_samples: 24
+  # own_first: try our solution's spin first (fast, optimistic)
+  # grid: evenly spaced spins at a random phase, like MTC's GenerateGraspPose
+  spin_mode: own_first
+  # Extra collision objects added to the planning scene for the check only.
+  add_floor: false           # box with its top at floor_z (MTC scene has none)
+  floor_z: -0.002
+
+# -----------------------------------------------------------------------------
+#  Output
+# -----------------------------------------------------------------------------
+output:
+  dir: ./results
+  html: true                # interactive 3D + slice viewer (opens in browser)
+  csv: true                 # x,y,z (world), joint solution, manipulability
+  npz: true
+  open_browser: false
+  color_by: manipulability  # manipulability | z

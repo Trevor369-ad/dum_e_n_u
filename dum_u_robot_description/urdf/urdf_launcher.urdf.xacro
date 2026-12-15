@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<robot name="dum_u" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <link name="world"/>
+
+  <!-- ============================== -->
+  <!-- ROBOT 1: DUM-E                 -->
+  <!-- ============================== -->
+  <xacro:include filename="$(find dum_u_robot_description)/urdf/dum_u_v2.urdf.xacro" />
+  
+  <!-- Spawn Dum-E 30cm to the left -->
+  <xacro:dum_u_arm prefix="dum_u_" parent="world">
+    <origin xyz="0 -0.3 0" rpy="0 0 3.142" />
+  </xacro:dum_u_arm>
+
+</robot>

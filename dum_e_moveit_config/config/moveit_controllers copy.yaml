@@ -1,0 +1,26 @@
+# MoveIt uses this configuration for controller management
+
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - dum_e_manipulator_controller
+    - dum_e_hand_controller
+
+  dum_e_manipulator_controller:
+    type: FollowJointTrajectory
+    joints:
+      - DUM-E_link1_DUM-E_link2_joint
+      - DUM-E_link2_DUM-E_link3_joint
+      - DUM-E_link3_DUM-E_link4_joint
+      - DUM-E_link4_DUM-E_link5_joint
+      - DUM-E_link5_DUM-E_link6_joint
+      - DUM-E_link6_DUM-E_link7_joint
+    action_ns: follow_joint_trajectory
+    default: true
+  dum_e_hand_controller:
+    type: GripperCommand
+    joints:
+      - DUM-E_link1_DUM-E_finger1_joint
+    action_ns: gripper_cmd
+    default: true

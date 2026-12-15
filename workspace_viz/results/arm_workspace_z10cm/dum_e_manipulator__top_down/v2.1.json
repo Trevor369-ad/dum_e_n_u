@@ -1,0 +1,254 @@
+{
+ "label": "v2.1",
+ "time": "2026-11-10T00:15:42",
+ "moveit_config": "assembly_station_moveit_config",
+ "robot_name": "assembly_station",
+ "group": "dum_e_manipulator",
+ "base_link": "dum_e_base_link",
+ "tip_link": "dum_e_tcp_link",
+ "frame": "world",
+ "pose": "top_down",
+ "pose_cfg": {
+  "mode": "axis",
+  "direction": [
+   0,
+   0,
+   -1
+  ],
+  "tolerance_deg": 1.0
+ },
+ "approach_axis": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "resolution_m": 0.015,
+ "region": {
+  "resolution": 0.015,
+  "bounds": "auto",
+  "z_min": 0.0,
+  "z_max": 0.1
+ },
+ "ik_solver": {
+  "kinematics_solver": "lma_kinematics_plugin/LMAKinematicsPlugin",
+  "kinematics_solver_search_resolution": 0.005,
+  "kinematics_solver_timeout": 0.005,
+  "orientation_vs_position": 1.0
+ },
+ "urdf_sha1": "dd94d6ff228ef60f70b2c2c580efec3b34bd8da2",
+ "overrides": {},
+ "joint_names": [
+  "dum_e_DUM-E_link1_DUM-E_link2_joint",
+  "dum_e_DUM-E_link2_DUM-E_link3_joint",
+  "dum_e_DUM-E_link3_DUM-E_link4_joint",
+  "dum_e_DUM-E_link4_DUM-E_link5_joint",
+  "dum_e_DUM-E_link5_DUM-E_link6_joint",
+  "dum_e_DUM-E_link6_DUM-E_link7_joint"
+ ],
+ "joint_limits_from_moveit": [],
+ "metrics": {
+  "reachable_cells": 12239,
+  "volume_litres": 41.30662499999999,
+  "any_orientation_volume_litres": 50.928749999999994,
+  "fraction_of_any_orientation": 0.811066931742876,
+  "near_singular_fraction": 0.9751613693929243,
+  "median_conditioning": 8.296115066733578e-05,
+  "singular_threshold": 0.01,
+  "effective_dof": 6,
+  "mean_manipulability": 0.014504848614111741,
+  "spin_median_coverage": 0.0,
+  "spin_median_window_deg": 0.0,
+  "spin_cells_with_any": 0.125,
+  "task_points_ok": 2,
+  "task_points_total": 2,
+  "urdf_sha1": "dd94d6ff228ef60f70b2c2c580efec3b34bd8da2",
+  "overrides": {},
+  "radial_reach_m": [
+   0.0,
+   0.36124783736376886
+  ],
+  "z_range_m": [
+   0.0,
+   0.09000000000000002
+  ],
+  "moveit_ok_fraction": 0.8416537298798922
+ },
+ "task_points": [
+  {
+   "name": "object1_grasp",
+   "xyz": [
+    -0.12,
+    -0.13,
+    0.07
+   ],
+   "reachable": true,
+   "q": [
+    -0.6059276774093514,
+    0.9423448162860713,
+    -0.9093792217264751,
+    2.160496462690315,
+    -0.008023881898304192,
+    0.9480664254377345
+   ],
+   "conditioning": 0.0003755715734256899,
+   "spin_coverage": 0.0,
+   "spin_window_deg": 0.0,
+   "best_spin_deg": -145.52768439066725,
+   "margin_m": 0.07175247796517668,
+   "hint": ""
+  },
+  {
+   "name": "object1_place",
+   "xyz": [
+    0.12,
+    -0.13,
+    0.07
+   ],
+   "reachable": true,
+   "q": [
+    0.6226913562387197,
+    0.8372256535221261,
+    -0.6805655827371657,
+    2.0965782263441,
+    -0.007999001226615648,
+    0.8882956692306685
+   ],
+   "conditioning": 0.0002964701978590205,
+   "spin_coverage": 0.0,
+   "spin_window_deg": 0.0,
+   "best_spin_deg": 144.0566979755213,
+   "margin_m": 0.07433120829028964,
+   "hint": ""
+  }
+ ],
+ "structure": {
+  "parallel_groups": [
+   [
+    "J2",
+    "J3",
+    "J4"
+   ]
+  ],
+  "wrist": {
+   "joints": [
+    3,
+    4,
+    5
+   ],
+   "max_axis_distance_m": 0.15450000000000005,
+   "spherical": false
+  },
+  "singular_cause": {
+   "pinned": [
+    [
+     "J5",
+     0.9833333333333333
+    ]
+   ],
+   "parallel_when_singular": [
+    [
+     "J2",
+     "J3",
+     "J4",
+     "J6"
+    ]
+   ]
+  }
+ },
+ "findings": [
+  {
+   "severity": "info",
+   "title": "Planar 3R section (J2, J3, J4)",
+   "text": "Three parallel axes: normal for an elbow-type arm."
+  },
+  {
+   "severity": "info",
+   "title": "No spherical wrist",
+   "text": "The last three axes (J4, J5, J6) do not meet in one point (up to 155 mm apart), so there is no closed-form IK. MoveIt has to use a numerical solver (LMA, pick_ik or TRAC-IK; KDL struggles)."
+  },
+  {
+   "severity": "good",
+   "title": "81% of the reachable volume works with this pose",
+   "text": "41.31 L of 50.93 L (any orientation) in the evaluated region."
+  },
+  {
+   "severity": "critical",
+   "title": "98% of the pose workspace is (near-)singular",
+   "text": "There the arm loses a direction of motion. MoveIt's IK converges slowly or not at all (raise the IK timeout), and Cartesian moves (approach/lift) may stall. In those cells J5 at 0/180 deg in 98% of the cases. There J2, J3, J4, J6 have parallel axes (4 of them), so only J1, J5 can move the tool out of the arm's plane: one direction of motion is lost. The pose forces this, so it cannot be avoided by IK settings - it is a property of the joint layout. Typical fixes: a wrist that ends in a roll joint about the tool axis (e.g. roll-pitch-roll), or turn one of the parallel joints into a roll joint. Try it with design_overrides before CAD."
+  },
+  {
+   "severity": "critical",
+   "title": "Tool-rotation freedom: 0% of angles",
+   "text": "Of 24 tool rotations about the approach axis, a typical point allows 0% (largest continuous window 0 deg; 12% of sampled points allow at least one). MTC's GenerateGraspPose samples fixed angles, so most of them fail IK. Compute the grasp angle instead of sampling (see grasp_yaw_auto in mtc_node), or change the design. The task-point entries give the tool heading that works (best_spin_deg)."
+  },
+  {
+   "severity": "warn",
+   "title": "Task point 'object1_grasp' reachable",
+   "text": "near-singular there; only 0% of tool rotations work (best yaw -146 deg)."
+  },
+  {
+   "severity": "warn",
+   "title": "Task point 'object1_place' reachable",
+   "text": "near-singular there; only 0% of tool rotations work (best yaw 144 deg)."
+  },
+  {
+   "severity": "good",
+   "title": "MoveIt check: 84% OK",
+   "text": "Of 12239 sampled cells, MoveIt found collision-free IK for 84%. 0%: a valid, collision-free solution exists but lma_kinematics_plugin/LMAKinematicsPlugin did not find it (raise the IK timeout or try another solver). 16%: the arm collides (most often arm_workspace_floor <-> dum_e_DUM-E_finger1 (1622), dum_e_DUM-E_finger1 <-> dum_e_DUM-E_link1 (167), dum_e_DUM-E_finger2 <-> dum_e_DUM-E_link1 (72))."
+  }
+ ],
+ "runtime_s": 44.4,
+ "moveit": {
+  "cells_checked": 12239,
+  "moveit_ok": 10301,
+  "solver_fail": 4,
+  "collision": 1934,
+  "spin_mode": "own_first",
+  "spins_per_cell": 1,
+  "seed_state": "home",
+  "scene_states": {
+   "dum_u_manipulator": "home"
+  },
+  "ik_timeout": 0.1,
+  "ik_solver": {
+   "kinematics_solver": "lma_kinematics_plugin/LMAKinematicsPlugin",
+   "kinematics_solver_search_resolution": 0.005,
+   "kinematics_solver_timeout": 0.005,
+   "orientation_vs_position": 1.0
+  },
+  "top_collision_pairs": [
+   [
+    "arm_workspace_floor <-> dum_e_DUM-E_finger1",
+    1622
+   ],
+   [
+    "dum_e_DUM-E_finger1 <-> dum_e_DUM-E_link1",
+    167
+   ],
+   [
+    "dum_e_DUM-E_finger2 <-> dum_e_DUM-E_link1",
+    72
+   ],
+   [
+    "dum_e_DUM-E_link1 <-> dum_e_DUM-E_link4",
+    31
+   ],
+   [
+    "dum_e_DUM-E_link2 <-> dum_e_DUM-E_link5",
+    18
+   ],
+   [
+    "dum_e_DUM-E_link2 <-> dum_e_DUM-E_link7",
+    11
+   ],
+   [
+    "arm_workspace_floor <-> dum_e_DUM-E_link4",
+    5
+   ],
+   [
+    "dum_e_DUM-E_link2 <-> dum_e_DUM-E_link6",
+    2
+   ]
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+# dum_e: LMA instead of KDL. Workspace check (top-down, seeded from home, 5 ms):
+# KDL solved ~4% of reachable cells, LMA ~45-50%. Previous config: kinematics.yaml.bak
+dum_e_manipulator:
+  kinematics_solver: lma_kinematics_plugin/LMAKinematicsPlugin
+  kinematics_solver_search_resolution: 0.0050000000000000001
+  kinematics_solver_timeout: 0.0050000000000000001
+  # LMA default weights orientation error 0.01 vs position; 1.0 makes it hold the grasp
+  # orientation exactly. With it MTC planned Dum-E's pick/place in ~1 min; without, >4 min.
+  orientation_vs_position: 1.0
+# dum_u: same arm design as dum_e (singular top-down grasps), so same solver and weighting.
+dum_u_manipulator:
+  kinematics_solver: lma_kinematics_plugin/LMAKinematicsPlugin
+  kinematics_solver_search_resolution: 0.0050000000000000001
+  kinematics_solver_timeout: 0.0050000000000000001
+  orientation_vs_position: 1.0

@@ -1,0 +1,96 @@
+# Same as arm_workspace.yaml but only up to 10 cm, saved separately so its history isn't mixed
+# with the 0-15 cm runs. MoveIt check uses MTC's grasp_ik_timeout (0.1 s).
+# moveit_check: every cell, only the geometric solution's tool yaw (= what grasp_yaw_auto asks for).
+moveit_config: assembly_station_moveit_config
+robot_name: auto
+group: dum_e_manipulator
+tip_link: auto
+approach_axis:
+- 0
+- 0
+- 1
+label: v2.1
+pose: top_down
+task_points:
+  object1_grasp:
+  - -0.12
+  - -0.13
+  - 0.07
+  object1_place:
+  - 0.12
+  - -0.13
+  - 0.07
+region:
+  resolution: 0.015
+  bounds: auto
+  z_min: 0.0
+  z_max: 0.1
+poses:
+  top_down:
+    mode: axis
+    direction:
+    - 0
+    - 0
+    - -1
+    tolerance_deg: 1.0
+  top_down_fixed_yaw:
+    mode: full
+    rpy_deg:
+    - 180
+    - 0
+    - 180
+    tolerance_deg: 1.0
+  angled_45:
+    mode: axis
+    direction:
+    - 0.7071
+    - 0
+    - -0.7071
+    tolerance_deg: 1.0
+  horizontal_radial:
+    mode: axis
+    direction: radial_out
+    pitch_down_deg: 0
+    tolerance_deg: 1.0
+  angled_radial_45:
+    mode: axis
+    direction: radial_out
+    pitch_down_deg: 45
+    tolerance_deg: 1.0
+analysis:
+  reference_samples: 300000
+  singular_threshold: 0.01
+  spin_samples: 24
+  spin_tolerance_deg: 0.25
+  spin_cells: 600
+  task_point_seeds: 64
+design_overrides: {}
+moveit_check:
+  max_cells: 0
+  seed_state: home
+  scene_states:
+    dum_u_manipulator: home
+  spin_mode: own_first
+  spin_samples: 1
+  ik_timeout: 0.1
+  add_floor: true
+  floor_z: -0.001
+floor_check:
+  enabled: true
+  z_world: 0.0
+  ignore_first_n_frames: 2
+ik:
+  iterations: 120
+  position_tolerance: 0.001
+  damping: 0.02
+  max_step_rad: 0.25
+  seeds: 3
+  seed_samples: 2000000
+  seed_cone_deg: 25
+  restart_band_cells: 3
+  propagation_rounds: 400
+  spin_random_restarts: 2
+  random_seed: 0
+output:
+  dir: results/arm_workspace_z10cm
+  open_browser: false

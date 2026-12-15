@@ -1,0 +1,227 @@
+{
+ "label": "whatif-B-J6-roll",
+ "time": "2026-11-09T22:20:03",
+ "moveit_config": "assembly_station_moveit_config",
+ "robot_name": "assembly_station",
+ "group": "dum_e_manipulator",
+ "base_link": "dum_e_base_link",
+ "tip_link": "dum_e_tcp_link",
+ "frame": "world",
+ "pose": "top_down",
+ "pose_cfg": {
+  "mode": "axis",
+  "direction": [
+   0,
+   0,
+   -1
+  ],
+  "tolerance_deg": 1.0
+ },
+ "approach_axis": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "resolution_m": 0.015,
+ "region": {
+  "resolution": 0.015,
+  "bounds": "auto",
+  "z_min": 0.0,
+  "z_max": 0.15
+ },
+ "ik_solver": {
+  "kinematics_solver": "lma_kinematics_plugin/LMAKinematicsPlugin",
+  "kinematics_solver_search_resolution": 0.005,
+  "kinematics_solver_timeout": 0.005,
+  "orientation_vs_position": 1.0
+ },
+ "urdf_sha1": "dd94d6ff228ef60f70b2c2c580efec3b34bd8da2",
+ "overrides": {
+  "dum_e_DUM-E_link5_DUM-E_link6_joint": {
+   "axis": [
+    1,
+    0,
+    0
+   ]
+  },
+  "dum_e_DUM-E_link6_DUM-E_link7_joint": {
+   "axis": [
+    0,
+    0,
+    1
+   ]
+  }
+ },
+ "joint_names": [
+  "dum_e_DUM-E_link1_DUM-E_link2_joint",
+  "dum_e_DUM-E_link2_DUM-E_link3_joint",
+  "dum_e_DUM-E_link3_DUM-E_link4_joint",
+  "dum_e_DUM-E_link4_DUM-E_link5_joint",
+  "dum_e_DUM-E_link5_DUM-E_link6_joint",
+  "dum_e_DUM-E_link6_DUM-E_link7_joint"
+ ],
+ "joint_limits_from_moveit": [],
+ "metrics": {
+  "reachable_cells": 7961,
+  "volume_litres": 26.868374999999997,
+  "any_orientation_volume_litres": 79.79512499999998,
+  "fraction_of_any_orientation": 0.3367169986888297,
+  "near_singular_fraction": 0.04609973621404346,
+  "median_conditioning": 0.03819997028125299,
+  "singular_threshold": 0.01,
+  "effective_dof": 5,
+  "mean_manipulability": 0.009105676218278255,
+  "spin_median_coverage": 0.7916666666666666,
+  "spin_median_window_deg": 270.0,
+  "spin_cells_with_any": 1.0,
+  "task_points_ok": 2,
+  "task_points_total": 2,
+  "urdf_sha1": "dd94d6ff228ef60f70b2c2c580efec3b34bd8da2",
+  "overrides": {
+   "dum_e_DUM-E_link5_DUM-E_link6_joint": {
+    "axis": [
+     1,
+     0,
+     0
+    ]
+   },
+   "dum_e_DUM-E_link6_DUM-E_link7_joint": {
+    "axis": [
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "radial_reach_m": [
+   0.0,
+   0.2670674072214729
+  ],
+  "z_range_m": [
+   0.0,
+   0.15000000000000002
+  ],
+  "cells_gained_vs_prev": 796,
+  "cells_lost_vs_prev": 78
+ },
+ "task_points": [
+  {
+   "name": "object1_grasp",
+   "xyz": [
+    -0.12,
+    -0.13,
+    0.07
+   ],
+   "reachable": true,
+   "q": [
+    -0.6057529323522541,
+    0.37563752889913576,
+    0.7768620719086922,
+    0.1796576722338099,
+    1.8057066431945574,
+    2.3545500828372528
+   ],
+   "conditioning": 0.03591300395901926,
+   "spin_coverage": 0.75,
+   "spin_window_deg": 270.0,
+   "best_spin_deg": 79.82444413070942,
+   "margin_m": 0.029574339839471022,
+   "hint": ""
+  },
+  {
+   "name": "object1_place",
+   "xyz": [
+    0.12,
+    -0.13,
+    0.07
+   ],
+   "reachable": true,
+   "q": [
+    0.6079599310751298,
+    0.4429745626020192,
+    0.5853074146385219,
+    0.41592798309933926,
+    1.697721856184315,
+    -2.1215097514685297
+   ],
+   "conditioning": 0.03475503762142251,
+   "spin_coverage": 0.75,
+   "spin_window_deg": 270.0,
+   "best_spin_deg": -93.25664250905815,
+   "margin_m": 0.02690553716799081,
+   "hint": ""
+  }
+ ],
+ "structure": {
+  "parallel_groups": [
+   [
+    "J2",
+    "J3",
+    "J4",
+    "J5"
+   ]
+  ],
+  "wrist": {
+   "joints": [
+    3,
+    4,
+    5
+   ],
+   "max_axis_distance_m": 0.07315114489876424,
+   "spherical": false
+  },
+  "singular_cause": {
+   "pinned": [],
+   "parallel_when_singular": [
+    [
+     "J1",
+     "J6"
+    ],
+    [
+     "J2",
+     "J3",
+     "J4",
+     "J5"
+    ]
+   ]
+  }
+ },
+ "findings": [
+  {
+   "severity": "warn",
+   "title": "4 parallel joint axes (J2, J3, J4, J5): effectively 5-DOF",
+   "text": "J2, J3, J4, J5 always rotate about parallel axes. Three parallel axes already cover the arm's plane (two positions + one angle); the extra one adds no new direction, so only J1, J6 act out of that plane and the arm can never reach arbitrary orientations. That is fine if your tool poses only need the remaining freedoms - check the tool-rotation freedom and task points below."
+  },
+  {
+   "severity": "info",
+   "title": "No spherical wrist",
+   "text": "The last three axes (J4, J5, J6) do not meet in one point (up to 73 mm apart), so there is no closed-form IK. MoveIt has to use a numerical solver (LMA, pick_ik or TRAC-IK; KDL struggles)."
+  },
+  {
+   "severity": "warn",
+   "title": "34% of the reachable volume works with this pose",
+   "text": "26.87 L of 79.80 L (any orientation) in the evaluated region."
+  },
+  {
+   "severity": "good",
+   "title": "Tool-rotation freedom: 79% of angles",
+   "text": "Of 24 tool rotations about the approach axis, a typical point allows 79% (largest continuous window 270 deg; 100% of sampled points allow at least one). "
+  },
+  {
+   "severity": "good",
+   "title": "Task point 'object1_grasp' reachable",
+   "text": "Margin 30 mm, 75% of tool rotations work."
+  },
+  {
+   "severity": "good",
+   "title": "Task point 'object1_place' reachable",
+   "text": "Margin 27 mm, 75% of tool rotations work."
+  },
+  {
+   "severity": "good",
+   "title": "vs 'whatif-A-rpr-wrist': volume +2.42 L",
+   "text": "24.45 L -> 26.87 L; effective DOF 6 -> 5; near-singular 3% -> 5%; tool-rotation freedom 75% -> 79%; task points 2/2 -> 2/2."
+  }
+ ],
+ "runtime_s": 29.2
+}

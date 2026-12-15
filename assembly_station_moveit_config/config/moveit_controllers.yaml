@@ -1,0 +1,45 @@
+# MoveIt uses this configuration for controller management
+
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - dum_e_hand_controller
+    - dum_u_hand_controller
+    - dum_e_manipulator_controller
+    - dum_u_manipulator_controller
+
+  dum_e_hand_controller:
+    type: GripperCommand
+    joints:
+      - dum_e_DUM-E_link7_DUM-E_finger1_joint
+    action_ns: gripper_cmd
+    default: true
+  dum_u_hand_controller:
+    type: GripperCommand
+    joints:
+      - dum_u_DUM-U_link7_DUM-U_finger1_joint
+    action_ns: gripper_cmd
+    default: true
+  dum_e_manipulator_controller:
+    type: FollowJointTrajectory
+    joints:
+      - dum_e_DUM-E_link1_DUM-E_link2_joint
+      - dum_e_DUM-E_link2_DUM-E_link3_joint
+      - dum_e_DUM-E_link3_DUM-E_link4_joint
+      - dum_e_DUM-E_link4_DUM-E_link5_joint
+      - dum_e_DUM-E_link5_DUM-E_link6_joint
+      - dum_e_DUM-E_link6_DUM-E_link7_joint
+    action_ns: follow_joint_trajectory
+    default: true
+  dum_u_manipulator_controller:
+    type: FollowJointTrajectory
+    joints:
+      - dum_u_DUM-U_link1_DUM-U_link2_joint
+      - dum_u_DUM-U_link2_DUM-U_link3_joint
+      - dum_u_DUM-U_link3_DUM-U_link4_joint
+      - dum_u_DUM-U_link4_DUM-U_link5_joint
+      - dum_u_DUM-U_link5_DUM-U_link6_joint
+      - dum_u_DUM-U_link6_DUM-U_link7_joint
+    action_ns: follow_joint_trajectory
+    default: true

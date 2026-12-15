@@ -1,0 +1,25 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: dum_e_robot_description
+    relative_path: urdf/dum_e.urdf.xacro
+  srdf:
+    relative_path: config/dum_e_robot_description.srdf
+  package_settings:
+    author_name: Trevor Muhavi Mwanzi
+    author_email: trevormuhavi@gmail.com
+    generated_timestamp: 1785146147
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity
+  modified_urdf:
+    xacros:
+      - control_xacro
+  control_xacro:
+    command:
+      - position
+    state:
+      - position
+      - velocity

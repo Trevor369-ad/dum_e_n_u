@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="pick_object">
+  <!-- These arguments are injected by your gazebo_sim.launch.py -->
+  <xacro:arg name="radius" default="0.02"/>
+  <xacro:arg name="height" default="0.10"/>
+  
+  <!-- Math properties to define the cap relative to the base -->
+  <xacro:property name="r" value="$(arg radius)"/>
+  <xacro:property name="h" value="$(arg height)"/>
+  <xacro:property name="cap_r" value="${r * 1.4}"/> <!-- Cap is 40% wider than base -->
+  <xacro:property name="cap_thickness" value="0.005"/> <!-- Cap is 5mm thick -->
+
+  <link name="object_link">
+    <!-- INERTIAL -->
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.05"/> <!-- 50 grams -->
+      <!-- Inertia approximation for the combined object -->
+      <inertia ixx="4.2e-05" ixy="0" ixz="0" iyy="4.2e-05" iyz="0" izz="1e-05"/>
+    </inertial>
+    
+    <!-- ================= BASE CYLINDER ================= -->
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${r}" length="${h}"/>
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${r}" length="${h}"/>
+      </geometry>
+    </visual>
+
+    <!-- ================= TOP CAP (PLATFORM) ================= -->
+    <collision>
+      <!-- Shift the cap up so it sits exactly on top of the base cylinder -->
+      <origin xyz="0 0 ${h/2 + cap_thickness/2}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${cap_r}" length="${cap_thickness}"/>
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 ${h/2 + cap_thickness/2}" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="${cap_r}" length="${cap_thickness}"/>
+      </geometry>
+    </visual>
+  </link>
+  
+  <!-- Add friction and color for Gazebo -->
+  <!-- "Styrofoam / Rubber" physics configuration -->
+  <gazebo reference="object_link">
+    <material>Gazebo/Green</material>
+    <!-- Maximum surface friction -->
+    <mu1>1000.0</mu1>
+    <mu2>1000.0</mu2>
+    <!-- kp: Lowered to 1e5. This makes the surface slightly "squishy" like rubber -->
+    <kp>1000000.0</kp>
+    <kd>100.0</kd>
+    <!-- max_vel: 0.0 prevents the contact points from repelling/bouncing -->
+    <max_vel>0.0</max_vel>
+    <!-- minDepth: Allows the fingers to sink 2mm into the object to generate a massive friction lock -->
+    <minDepth>0.002</minDepth>
+  </gazebo>
+</robot>
+
+
+
+<!-- <?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="pick_object">
+  These arguments will be injected by the launch file
+  <xacro:arg name="radius" default="0.02"/>
+  <xacro:arg name="height" default="0.10"/>
+  
+  <link name="object_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.02"/>
+      <inertia ixx="4.2e-05" ixy="0" ixz="0" iyy="4.2e-05" iyz="0" izz="1e-05"/>
+    </inertial>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="$(arg radius)" length="$(arg height)"/>
+      </geometry>
+    </collision>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="$(arg radius)" length="$(arg height)"/>
+      </geometry>
+    </visual>
+  </link>
+
+
+  Add extreme friction and stiffness to the object
+  <gazebo reference="object_link">
+    <material>Gazebo/Green</material>
+    <mu1>10000000000000.0</mu1>
+    <mu2>10000000000000.0</mu2>
+    kp is contact stiffness (prevents the fingers from sinking into the cylinder)
+    <kp>100000000.0</kp>
+    kd is contact damping (prevents jitter/bouncing)
+    <kd>300.0</kd>
+    Forces Gazebo to allow 1mm of mesh overlap before calculating bounce
+    <minDepth>0.0095</minDepth>
+  </gazebo>
+</robot> -->
+

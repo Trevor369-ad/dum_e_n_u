@@ -1,0 +1,18 @@
+# What-if solver for moveit_check.launch.py - NOT TESTED YET (pick_ik is not installed).
+#   sudo apt install ros-humble-pick-ik
+#   ros2 launch ~/workspaces/ws_moveit/src/workspace_viz/moveit_check.launch.py \
+#       kinematics_file:=$HOME/workspaces/ws_moveit/src/workspace_viz/kinematics_pick_ik.yaml tag:=pick_ik
+# Compare the summary with results/*_moveit_lma.* before changing
+# assembly_station_moveit_config/config/kinematics.yaml.
+dum_e_manipulator:
+  kinematics_solver: pick_ik/PickIkPlugin
+  kinematics_solver_timeout: 0.005
+  mode: global                 # global search (memetic) + local refinement
+  position_threshold: 0.001    # [m]   same position tolerance as the workspace tool
+  orientation_threshold: 0.01  # [rad]
+  cost_threshold: 0.001
+  rotation_scale: 0.5          # weight of orientation vs position error
+dum_u_manipulator:
+  kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin
+  kinematics_solver_search_resolution: 0.005
+  kinematics_solver_timeout: 0.005

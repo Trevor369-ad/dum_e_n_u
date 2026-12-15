@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="dum_e">
+    <xacro:arg name="initial_positions_file" default="initial_positions.yaml" />
+
+    <!-- Import dum_e urdf file -->
+    <xacro:include filename="$(find dum_e_robot_description)/urdf/dum_e.urdf.xacro" />
+
+    <!-- Import control_xacro -->
+    <xacro:include filename="dum_e.ros2_control.xacro" />
+
+
+    <!-- <xacro:dum_e_ros2_control name="FakeSystem" initial_positions_file="$(arg initial_positions_file)"/> -->
+    <xacro:dum_e_ros2_control name="GazeboSystem" initial_positions_file="$(arg initial_positions_file)"/>
+
+    <!-- <xacro:dum_e_ros2_control name="DynamixelHardware" initial_positions_file="$(arg initial_positions_file)"/> -->
+    <!-- <xacro:dum_e_ros2_control name="GenericSystem" initial_positions_file="$(arg initial_positions_file)"/> -->
+</robot>
