@@ -1,0 +1,1 @@
+/home/robots/workspaces/dum_e_n_u/assembly_station_moveit_config/launch/move_group.launch copy.py

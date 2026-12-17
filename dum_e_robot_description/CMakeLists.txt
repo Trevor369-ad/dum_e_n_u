@@ -8,7 +8,7 @@ endif()
 # Find ROS 2 build tools
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(hello_moveit REQUIRED)
+#find_package(hello_moveit REQUIRED)
 
 # Install the directories needed for the robot description
 install(
