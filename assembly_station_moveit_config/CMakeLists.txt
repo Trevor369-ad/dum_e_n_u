@@ -32,6 +32,18 @@ ament_target_dependencies(
   tf2_eigen
 )
 
+add_executable(move_arm_to_pose src/move_arm_to_pose.cpp)
+ament_target_dependencies(
+  move_arm_to_pose
+  rclcpp
+  moveit_core
+  moveit_ros_planning_interface
+  moveit_task_constructor_core
+  tf2_geometry_msgs
+  tf2_eigen
+)
+
+
 # add_executable(gripper_bridge src/gripper_bridge.cpp)
 # ament_target_dependencies(
 #   gripper_bridge
@@ -43,6 +55,10 @@ ament_target_dependencies(
 #   tf2_eigen
 #   sensor_msgs
 # )
+
+install(TARGETS move_arm_to_pose 
+  DESTINATION lib/${PROJECT_NAME}
+)
 
 install(TARGETS reach_analyzer 
   DESTINATION lib/${PROJECT_NAME}

@@ -91,7 +91,7 @@
       <origin xyz="0 0 0" rpy="0 0 0" />
       <parent link="${prefix}DUM-E_link1" />
       <child link="${prefix}DUM-E_link2" />
-      <axis xyz="0 0 -1" />
+      <axis xyz="0 0 1" />
       <limit lower="-2.356" upper="2.356" effort="0.3" velocity="3.66" />
       <dynamics damping="0.1" />
     </joint>
@@ -123,7 +123,7 @@
       <origin xyz="0 -0.0014999999999706 0.114200000000007" rpy="0 0 0" />
       <parent link="${prefix}DUM-E_link2" />
       <child link="${prefix}DUM-E_link3" />
-      <axis xyz="1 0 0" />
+      <axis xyz="-1 0 0" />
       <limit lower="-2.095" upper="2.095" effort="0.3" velocity="0.36" />
       <dynamics damping="0.1" />
     </joint>
@@ -155,7 +155,7 @@
       <origin xyz="0 0 0.1025" rpy="0 0 0" />
       <parent link="${prefix}DUM-E_link3" />
       <child link="${prefix}DUM-E_link4" />
-      <axis xyz="1 0 0" />
+      <axis xyz="-1 0 0" />
       <limit lower="-2.356" upper="2.356" effort="0.3" velocity="3.66" />
       <dynamics damping="0.1" />
     </joint>
@@ -187,7 +187,7 @@
       <origin xyz="0 0 0.1025" rpy="0 0 0" />
       <parent link="${prefix}DUM-E_link4" />
       <child link="${prefix}DUM-E_link5" />
-      <axis xyz="1 0 0" />
+      <axis xyz="-1 0 0" />
       <limit lower="-2.356" upper="2.356" effort="0.3" velocity="3.66" />
       <dynamics damping="0.1" />
     </joint>
@@ -219,7 +219,7 @@
       <origin xyz="0 -0.0047 0.073" rpy="0 0 0" />
       <parent link="${prefix}DUM-E_link5" />
       <child link="${prefix}DUM-E_link6" />
-      <axis xyz="0 0 -1" />
+      <axis xyz="0 0 1" />
       <limit lower="-2.356" upper="2.356" effort="0.3" velocity="3.66" />
       <dynamics damping="0.1" />
     </joint>
@@ -251,7 +251,7 @@
       <origin xyz="0 0 0.0815" rpy="0 0 0" />
       <parent link="${prefix}DUM-E_link6" />
       <child link="${prefix}DUM-E_link7" />
-      <axis xyz="1 0 0" />
+      <axis xyz="-1 0 0" />
       <limit lower="-2.356" upper="2.356" effort="0.3" velocity="3.66" />
       <dynamics damping="0.7" />
     </joint>

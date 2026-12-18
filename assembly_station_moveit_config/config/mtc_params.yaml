@@ -3,13 +3,13 @@ mtc_node:
     # --- Object Properties ---
     object1_radius: 0.025
     object1_height: 0.10
-    object1_x: -0.15 #-0.12 #-0.18
+    object1_x: 0.15 #-0.12 #-0.18
     object1_y: 0.25 #-0.13 #-0.10
     object1_z: 0.05
 
     object2_radius: 0.025
     object2_height: 0.10
-    object2_x: 0.15
+    object2_x: -0.15
     object2_y: 0.25
     object2_z: 0.05
 
@@ -39,7 +39,7 @@ mtc_node:
     grasp_ik_timeout: 0.1
     # Keep fine sampling: with MTC-style angle grids, LMA found top-down IK for 13% of
     # reachable cells with 24 angles vs 25% with 96, so more angles = more grasps found.
-    grasp_angle_delta: 0.032708  #("grasp_angle_delta", M_PI / 192)
+    grasp_angle_delta: 0.016354  #("grasp_angle_delta", M_PI / 192)
     grasp_max_ik_solutions: 12
     grasp_min_ik_distance: 0.01
 
@@ -85,7 +85,7 @@ mtc_node:
     # object1_place_y: -0.20   
     # object1_place_z: 0.05 #0.18   # Sitting on the floor
 
-    object1_place_x: -0.15 #0.08
+    object1_place_x: 0.15 #0.08
     object1_place_y: -0.25 #0.0  
     object1_place_z: 0.05 #0.05 #0.18   # Sitting on the floor
 
@@ -93,7 +93,7 @@ mtc_node:
     # object2_place_y: 0.20   
     # object2_place_z: 0.05 #0.18   # Sitting on the floor
 
-    object2_place_x: 0.15
+    object2_place_x: -0.15
     object2_place_y: -0.25
     object2_place_z: 0.05 #0.18   # Sitting on the floor
 
