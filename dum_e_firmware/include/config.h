@@ -4,8 +4,8 @@
 // Testing on the "Dane" network. CDED settings kept for switching back:
 // #define WIFI_SSID    "CDED"
 // #define WIFI_PASSWORD "cded@123#@!"
-#define WIFI_SSID       "Dane"
-#define WIFI_PASSWORD   "123456789"
+#define WIFI_SSID       "CDED"
+#define WIFI_PASSWORD   "cded@123#@!"
 #define AGENT_PORT      8888
 
 #define ARM_NAME        "dum_e"
@@ -35,21 +35,21 @@ static const uint8_t DXL_IDS[NUM_DXL_JOINTS] = {0, 1, 2, 3, 4, 5};
 #define DXL_TORQUE_LIMIT  1023
 
 // ---- 9g micro servo ----
-#define SERVO_PIN       18
+#define SERVO_PIN       19
 #define SERVO_MIN_US    500
 #define SERVO_MAX_US    2400
 
 // Gripper (joint 6) is a prismatic joint: parallel fingers that slide.
-// On ROS it is a DISTANCE in metres (finger1_joint), limits from the
-// SRDF (assembly_station.srdf): open = 0.0, close = 0.0287.
+// On ROS it is a DISTANCE in metres (finger1_joint): open = 0.0,
+// closed = 0.013 (same limits as the reference code).
 #define GRIPPER_OPEN_M      0.0f
-#define GRIPPER_CLOSED_M    0.0287f
+#define GRIPPER_CLOSED_M    0.013f
 // Servo angles (0-180 deg) at those two finger positions. Distance and
-// angle are converted with a straight line between these two points.
-// Calibrate: send 0.0 and 0.0287, adjust these until the fingers are
-// really fully open / closed.
-#define GRIPPER_OPEN_DEG    90.0f
-#define GRIPPER_CLOSED_DEG  30.0f
+// angle are converted with a straight line between these two points
+// (same mapping as the reference code: open = 70 deg, closed = 0 deg;
+// swap 70/0 if the gripper moves the wrong way).
+#define GRIPPER_OPEN_DEG    70.0f
+#define GRIPPER_CLOSED_DEG  0.0f
 
 // Switch Dynamixel torque on at power-up (each joint holds where it is).
 #define TORQUE_ON_AT_BOOT   1

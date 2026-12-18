@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include <ESP32Servo.h>
+#include <ESP32Servo.h>  // library stays in the project; the gripper now uses raw LEDC PWM
 #include "config.h"
 
 // One interface for all seven joints:
@@ -32,9 +32,13 @@ private:
   bool setTorque(uint8_t id, bool on);
   bool setSpeed(uint8_t id, uint16_t speed);
 
-  Servo servo_;
+  // Gripper PWM, driven directly through the ESP32 LEDC peripheral.
+  void gripperInitPwm();
+  void gripperWriteDuty(uint32_t duty);
+  void gripperWriteAngle(float degrees);
+
   bool torque_enabled_ = false;
-  bool gripper_attached_ = false;
+  bool gripper_active_ = false;  // true while PWM pulses are being sent
   float servo_deg_ = GRIPPER_OPEN_DEG;
   char torque_report_[64] = "";
   uint16_t last_dxl_position_[NUM_DXL_JOINTS] = {512, 512, 512, 512, 512, 512};

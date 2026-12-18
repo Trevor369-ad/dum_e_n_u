@@ -10,6 +10,12 @@ static constexpr uint8_t REG_PRESENT_POS   = 0x24;
 static constexpr uint32_t DXL_IO_TIMEOUT_MS = 10;
 static constexpr uint16_t DEFAULT_DXL_SPEED = DXL_MOVING_SPEED;  // config.h
 
+// Gripper PWM (9g servo) through the raw LEDC peripheral, 50 Hz, 16-bit.
+// The channel number is only used on Arduino-ESP32 core 2.x.
+static constexpr int      GRIPPER_LEDC_CHANNEL = 0;
+static constexpr uint32_t GRIPPER_PWM_FREQ_HZ  = 50;
+static constexpr uint8_t  GRIPPER_PWM_RES_BITS = 16;
+
 // Reads one Protocol 1.0 packet: FF FF ID LENGTH ...LENGTH bytes.
 bool ArmDriver::readPacket(uint8_t *buf, size_t cap, size_t &len) {
   const uint32_t start = millis();
@@ -169,9 +175,12 @@ void ArmDriver::begin() {
     }
   }
 
-  servo_.setPeriodHertz(50);
-  // The gripper servo is attached on its first command, so it does not
-  // jump anywhere at power-up or when torque is enabled.
+  // Gripper: start PWM and hold the open position straight away,
+  // so the servo is being driven before any ROS command arrives.
+  gripperInitPwm();
+  servo_deg_ = GRIPPER_OPEN_DEG;
+  gripperWriteAngle(servo_deg_);
+  gripper_active_ = true;
 
   Serial.println("Arm driver initialization complete.");
 }
@@ -271,11 +280,14 @@ bool ArmDriver::setTorqueAll(bool on) {
     if (pos >= sizeof(torque_report_)) pos = sizeof(torque_report_) - 1;
   }
 
-  // Torque off also releases the gripper so the whole arm goes limp.
-  // Torque on does NOT move the gripper; it waits for a gripper command.
-  if (!on && gripper_attached_) {
-    servo_.detach();
-    gripper_attached_ = false;
+  // Torque off also releases the gripper (duty 0 = no pulses) so the whole
+  // arm goes limp. Torque on re-sends the last commanded gripper angle.
+  if (on) {
+    gripperWriteAngle(servo_deg_);
+    gripper_active_ = true;
+  } else {
+    gripperWriteDuty(0);
+    gripper_active_ = false;
   }
 
   Serial.printf("Torque %s (%s): %s\n", on ? "ON" : "OFF",
@@ -283,13 +295,40 @@ bool ArmDriver::setTorqueAll(bool on) {
   return confirmed;
 }
 
+// ---- Gripper PWM, raw LEDC (works on Arduino-ESP32 core 2.x and 3.x) ----
+
+void ArmDriver::gripperInitPwm() {
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
+  ledcAttach(SERVO_PIN, GRIPPER_PWM_FREQ_HZ, GRIPPER_PWM_RES_BITS);
+#else
+  ledcSetup(GRIPPER_LEDC_CHANNEL, GRIPPER_PWM_FREQ_HZ, GRIPPER_PWM_RES_BITS);
+  ledcAttachPin(SERVO_PIN, GRIPPER_LEDC_CHANNEL);
+#endif
+}
+
+void ArmDriver::gripperWriteDuty(uint32_t duty) {
+#if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 3)
+  ledcWrite(SERVO_PIN, duty);
+#else
+  ledcWrite(GRIPPER_LEDC_CHANNEL, duty);
+#endif
+}
+
+// Angle (0-180 deg) -> pulse width (SERVO_MIN_US..SERVO_MAX_US) -> LEDC duty.
+void ArmDriver::gripperWriteAngle(float degrees) {
+  degrees = constrain(degrees, 0.0f, 180.0f);
+  const float pulseUs = SERVO_MIN_US +
+      (degrees / 180.0f) * static_cast<float>(SERVO_MAX_US - SERVO_MIN_US);
+  const float periodUs = 1000000.0f / static_cast<float>(GRIPPER_PWM_FREQ_HZ);
+  const uint32_t maxDuty = (1UL << GRIPPER_PWM_RES_BITS) - 1;
+  gripperWriteDuty(static_cast<uint32_t>(
+      lroundf((pulseUs / periodUs) * static_cast<float>(maxDuty))));
+}
+
 void ArmDriver::setGripper(float degrees) {
   servo_deg_ = constrain(degrees, 0.0f, 180.0f);
-  if (!gripper_attached_) {
-    servo_.attach(SERVO_PIN, SERVO_MIN_US, SERVO_MAX_US);
-    gripper_attached_ = true;
-  }
-  servo_.write(static_cast<int>(servo_deg_ + 0.5f));
+  gripperWriteAngle(servo_deg_);
+  gripper_active_ = true;
   Serial.printf("Gripper: %.1f deg\n", servo_deg_);
 }
 
