@@ -3,14 +3,14 @@ mtc_node:
     # --- Object Properties ---
     object1_radius: 0.025
     object1_height: 0.10
-    object1_x: -0.195 #-0.12 #-0.18
-    object1_y: -0.015 #-0.13 #-0.10
+    object1_x: -0.15 #-0.12 #-0.18
+    object1_y: 0.25 #-0.13 #-0.10
     object1_z: 0.05
 
     object2_radius: 0.025
     object2_height: 0.10
-    object2_x: 0.2
-    object2_y: 0.13
+    object2_x: 0.15
+    object2_y: 0.25
     object2_z: 0.05
 
     # --- Hand Poses ---
@@ -85,16 +85,16 @@ mtc_node:
     # object1_place_y: -0.20   
     # object1_place_z: 0.05 #0.18   # Sitting on the floor
 
-    object1_place_x: 0.12 #0.08
-    object1_place_y: -0.13 #0.0  
+    object1_place_x: -0.15 #0.08
+    object1_place_y: -0.25 #0.0  
     object1_place_z: 0.05 #0.05 #0.18   # Sitting on the floor
 
     # object2_place_x: 0.25
     # object2_place_y: 0.20   
     # object2_place_z: 0.05 #0.18   # Sitting on the floor
 
-    object2_place_x: -0.12
-    object2_place_y: 0.13
+    object2_place_x: 0.15
+    object2_place_y: -0.25
     object2_place_z: 0.05 #0.18   # Sitting on the floor
 
     # Keep the object perfectly upright

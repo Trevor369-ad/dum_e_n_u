@@ -60,13 +60,13 @@
         <joint name="dum_e_DUM-E_link7_DUM-E_finger1_joint" value="0"/>
     </group_state>
     <group_state name="close" group="dum_e_hand">
-        <joint name="dum_e_DUM-E_link7_DUM-E_finger1_joint" value="0.0287"/>
+        <joint name="dum_e_DUM-E_link7_DUM-E_finger1_joint" value="0.0157"/>
     </group_state>
     <group_state name="open" group="dum_u_hand">
         <joint name="dum_u_DUM-U_link7_DUM-U_finger1_joint" value="0"/>
     </group_state>
     <group_state name="close" group="dum_u_hand">
-        <joint name="dum_u_DUM-U_link7_DUM-U_finger1_joint" value="0.0291"/>
+        <joint name="dum_u_DUM-U_link7_DUM-U_finger1_joint" value="0.0157"/>
     </group_state>
     <!--END EFFECTOR: Purpose: Represent information about an end effector.-->
     <end_effector name="dum_e_hand" parent_link="dum_e_tcp_link" group="dum_e_hand" parent_group="dum_e_manipulator"/>

@@ -1,0 +1,50 @@
+# Windows Zone.Identifier files (created when files are downloaded/copied from Windows, shows up in WSL)
+*:Zone.Identifier
+*.Zone.Identifier
+*Zone.Identifier
+
+# Makefiles
+Makefile
+makefile
+GNUmakefile
+*.mk
+
+# Build output
+build/
+install/
+log/
+dist/
+out/
+*.o
+*.obj
+*.a
+*.so
+*.d
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+*~
+
+# Editors and IDEs
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment and secrets
+.env

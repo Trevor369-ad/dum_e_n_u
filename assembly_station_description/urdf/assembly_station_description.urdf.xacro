@@ -11,7 +11,7 @@
   
   <!-- Spawn Dum-E 30cm to the left -->
   <xacro:dum_e_arm prefix="dum_e_" parent="world">
-    <origin xyz="0 -0.3 0" rpy="0 0 3.142" />
+    <origin xyz="0.2775 0 0" rpy="0 0 0" />
   </xacro:dum_e_arm>
 
   <!-- ============================== -->
@@ -22,8 +22,31 @@
   
   <!-- Spawn Dum-U 30cm to the right -->
   <xacro:dum_u_arm prefix="dum_u_" parent="world">
-    <origin xyz="0 0.3 0" rpy="0 0 0" />
+    <origin xyz="-0.2775 0 0" rpy="0 0 0" />
   </xacro:dum_u_arm>
+
+  <link name="platform">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <visual>
+      <geometry>
+        <box size="0.77 0.57 0.01"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0.5 0.5 0.5 1"/>
+      </material>
+    </visual>
+    <!-- <collision>
+      <geometry>
+        <box size="0.77 0.57 0.01"/>
+      </geometry>
+    </collision> -->
+  </link>
+
+  <joint name="platform_joint" type="fixed">
+    <parent link="world"/>
+    <child link="platform"/>
+    <origin xyz="0 0.175 -0.010" rpy="0 0 0"/>
+  </joint>
 
 
   <!-- ============================== -->
