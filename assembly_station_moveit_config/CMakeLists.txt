@@ -8,6 +8,7 @@ find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_task_constructor_core REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_eigen REQUIRED)
+find_package(control_msgs REQUIRED)
 
 
 add_executable(mtc_node src/mtc_node.cpp)
@@ -41,6 +42,22 @@ ament_target_dependencies(
   moveit_task_constructor_core
   tf2_geometry_msgs
   tf2_eigen
+)
+
+add_executable(move_arm_sequence src/move_arm_sequence.cpp)
+ament_target_dependencies(
+  move_arm_sequence
+  rclcpp
+  moveit_core
+  moveit_ros_planning_interface
+  moveit_task_constructor_core
+  tf2_geometry_msgs
+  tf2_eigen
+  control_msgs
+)
+
+install(TARGETS move_arm_sequence
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 

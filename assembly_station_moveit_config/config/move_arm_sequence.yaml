@@ -1,0 +1,132 @@
+move_arm_sequence:
+  ros__parameters:
+
+    # ------------------------------------------------------------------
+    # OBJECTS: objects.<category>.<id>: [x, y, z]   (world frame, metres)
+    # Category must be A or B. IDs are yours; start them with a letter.
+    # x y z is where the TCP goes. An id can be used on its own ("a1") if it
+    # is unique across A and B, otherwise write "A/a1" or "B/a1".
+    # ------------------------------------------------------------------
+    objects:
+      A:
+        a1: [0.30, 0.30, 0.05]    # dum_e pick
+        a2: [-0.30, 0.30, 0.05]   # dum_u pick
+      B:
+        b1: [0.05, 0.00, 0.05]    # dum_e place (centre)
+        b2: [-0.05, 0.00, 0.15]    # dum_u place (on top of b1)
+
+    # ------------------------------------------------------------------
+    # DOCKING STATIONS: where each arm parks, away from the shared workspace.
+    # PLACEHOLDER VALUES: use a spot each arm can reach tool-down.
+    # ------------------------------------------------------------------
+    docking_station:
+      dum_e: [0.15, 0.00, 0.15]
+      dum_u: [-0.15, 0.00, 0.15]
+
+    # ------------------------------------------------------------------
+    # ZONES: boxes that only ONE arm may occupy at a time. Any move whose
+    # target lies inside a zone first waits until the other arm has left it.
+    # Cover the volume both arms can reach (the centre, where they place).
+    # Keep docks, home poses and each arm's own pick area OUTSIDE the zones.
+    # ------------------------------------------------------------------
+    zones:
+      center:
+        min: [0.15, -0.15, -0.01]
+        max: [0.55, 0.15, 0.40]
+
+    # ------------------------------------------------------------------
+    # SEQUENCE. Each step belongs to one arm. The list is split into a lane
+    # per arm and both lanes run AT THE SAME TIME; inside a lane the order is
+    # the order written here. Lanes only wait for each other at
+    #   signal / wait_for   (events), and at zones.
+    #
+    # Which arm runs a step:
+    #   move        arm=... if given, otherwise the arm nearest the target
+    #   all others  arm given, otherwise the arm of the previous step
+    #
+    #   move <id> [dz=0.10] [arm=dum_u]   go to object (dz = height above it)
+    #   move xyz X Y Z [dz=..] [arm=..]   go to a raw coordinate
+    #   open | close  [dum_u|dum_e]       gripper
+    #   delay <s>     [dum_u|dum_e]       pause THIS lane only
+    #   home | dock   [dum_u|dum_e|all]   ready pose / docking station
+    #   signal <name> [arm]               announce an event (stays set)
+    #   wait_for <name> [dock] [arm]      block this lane until the event;
+    #                                     "dock" parks the arm first
+    # ------------------------------------------------------------------
+    sequence:
+      - "home all"                       # both arms at once
+      - "open arm=dum_e"
+      - "open arm=dum_u"
+
+      # ---- dum_e: pick a1, place at b1, get out of the way ----
+      - "move a1 dz=0.10" 
+      - "move a1"
+      - "close"
+      - "move a1 dz=0.10"
+      - "move b1 dz=0.10"                # enters zone 'center'
+      - "move b1"
+      - "open"
+      - "move b1 dz=0.10"
+      - "dock"                           # leaves the zone
+      - "signal e_clear"
+
+      # ---- dum_u: pick a2 in parallel, wait for dum_e, then place ----
+      - "move a2 dz=0.10"
+      - "move a2"
+      - "close"
+      - "move a2 dz=0.10"
+      - "wait_for e_clear dock"          # parks, waits for dum_e, then carries on
+      - "move b2 dz=0.10"
+      - "move b2"
+      - "open"
+      - "move b2 dz=0.10"
+      - "dock"
+
+    stop_on_failure: true         # a failed step aborts both lanes
+    inter_step_delay: 0.0         # extra pause after every step [s]
+    execute: true                 # false = plan only
+    wait_timeout: 300.0           # max wait for an event [s]
+    zone_wait_timeout: 300.0      # max wait for a zone [s]
+    selection_use_z: false
+
+    # Execution. direct_execution sends trajectories straight to the controllers,
+    # which is what lets both arms move at once. {arm} becomes dum_e / dum_u.
+    # false = go through move_group (safe fallback, but one arm moves at a time).
+    direct_execution: true
+    arm_trajectory_action: "/{arm}_manipulator_controller/follow_joint_trajectory"
+    hand_action: "/{arm}_hand_controller/gripper_cmd"
+    gripper_max_effort: 0.0
+    gripper_timeout: 10.0
+    exec_timeout_margin: 10.0
+    settle_time: 0.3
+
+    tool_roll: 0.0
+    tool_pitch: 3.14159
+    tool_yaw: 0.0
+    tool_yaw_auto: true
+    rpy_in_degrees: false
+
+    ik_offset_x: 0.0
+    ik_offset_y: 0.0
+    ik_offset_z: 0.0
+    ik_roll: 0.0
+    ik_pitch: 0.0
+    ik_yaw: 0.0
+
+    ik_timeout: 0.2
+    ik_max_solutions: 12
+    ik_min_solution_distance: 0.01
+
+    connect_timeout: 15.0
+    max_velocity_scaling: 0.5
+    max_acceleration_scaling: 0.5
+    plan_attempts: 5
+
+    hand_open_pose: open
+    hand_close_pose: close
+    ready_pose: ready
+
+    ground_enabled: false
+    ground_top_z: -0.001
+    ground_size_xy: 2.0
+    ground_thickness: 0.02

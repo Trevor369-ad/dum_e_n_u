@@ -1,6 +1,6 @@
 move_arm_to_pose:
   ros__parameters:
-    arm: dum_u                 # dum_u or dum_e
+    arm: dum_u
     frame_id: world
 
     target_x: -0.15
@@ -9,9 +9,9 @@ move_arm_to_pose:
     target_roll: 0.0
     target_pitch: 3.14159
     target_yaw: 0.0
+    target_yaw_auto: true
     rpy_in_degrees: false
 
-    # IK frame offset from <arm>_tcp_link (identity = raw TCP)
     ik_offset_x: 0.0
     ik_offset_y: 0.0
     ik_offset_z: 0.0
@@ -19,7 +19,7 @@ move_arm_to_pose:
     ik_pitch: 0.0
     ik_yaw: 0.0
 
-    ik_timeout: 0.1
+    ik_timeout: 0.2
     ik_max_solutions: 12
     ik_min_solution_distance: 0.01
 
@@ -29,7 +29,8 @@ move_arm_to_pose:
     plan_attempts: 5
     execute: true
 
+    diagnose: true
+    diagnose_timeout: 0.2
+    diagnose_seeds: 5
+
     ground_enabled: false
-    ground_top_z: -0.001
-    ground_size_xy: 2.0
-    ground_thickness: 0.02
