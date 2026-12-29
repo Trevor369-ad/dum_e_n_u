@@ -8,6 +8,8 @@
 #include <moveit/task_constructor/task.h>
 #include <moveit/task_constructor/solvers.h>
 #include <moveit/task_constructor/stages.h>
+#include <std_msgs/msg/string.hpp>
+#include <std_srvs/srv/trigger.hpp>
 
 #if __has_include(<tf2_eigen/tf2_eigen.hpp>)
 #include <tf2_eigen/tf2_eigen.hpp>
@@ -20,6 +22,8 @@
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <cstdio>
+#include <iomanip>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -33,6 +37,9 @@ namespace mtc = moveit::task_constructor;
 
 namespace
 {
+// Id of the step the current thread (= one arm's lane) is executing; used to attach messages to steps.
+thread_local int g_step_id = -1;
+
 std::string toLower(std::string s)
 {
   std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return std::tolower(c); });
@@ -76,10 +83,47 @@ bool toVec3(const rclcpp::Parameter& p, Eigen::Vector3d& out)
   return true;
 }
 
+// ---- minimal JSON helpers (the UI messages are small and flat) ----
+std::string jesc(const std::string& s)
+{
+  std::string o;
+  for (unsigned char c : s) {
+    switch (c) {
+      case '"': o += "\\\""; break;
+      case '\\': o += "\\\\"; break;
+      case '\n': o += "\\n"; break;
+      case '\r': o += "\\r"; break;
+      case '\t': o += "\\t"; break;
+      default:
+        if (c < 0x20) {
+          char b[8];
+          std::snprintf(b, sizeof b, "\\u%04x", c);
+          o += b;
+        } else {
+          o += static_cast<char>(c);
+        }
+    }
+  }
+  return o;
+}
+
+std::string jstr(const std::string& s)
+{
+  return "\"" + jesc(s) + "\"";
+}
+
+std::string jvec(const Eigen::Vector3d& v)
+{
+  std::ostringstream o;
+  o << std::setprecision(6) << "[" << v.x() << "," << v.y() << "," << v.z() << "]";
+  return o.str();
+}
+
 struct Step
 {
   enum class Type { MOVE, OPEN, CLOSE, DELAY, HOME, DOCK, SIGNAL, WAIT_FOR };
   Type type = Type::MOVE;
+  int id = -1;         // position in the expanded sequence, used by the UI
   std::string text;    // original line, for logs
   std::string arm;     // explicit arm from the yaml ("" = not given)
   std::string lane;    // resolved arm that executes this step
@@ -87,9 +131,17 @@ struct Step
   Eigen::Vector3d pos = Eigen::Vector3d::Zero();
   double dz = 0.0;
   double seconds = 0.0;
-  std::string event;       // signal / wait_for
-  bool all = false;        // home all / dock all
-  bool dock_first = false; // wait_for ... dock
+  std::string event;        // signal / wait_for
+  bool all = false;         // home all / dock all
+  bool dock_first = false;  // wait_for ... dock
+};
+
+struct StepStatus
+{
+  std::string text;
+  std::string lane;
+  std::string state;  // pending | running | waiting | done | failed | skipped
+  std::string msg;
 };
 
 struct Zone
@@ -98,6 +150,12 @@ struct Zone
   Eigen::Vector3d max = Eigen::Vector3d::Zero();
   std::string holder;  // arm currently occupying the zone ("" = free)
 };
+
+std::chrono::steady_clock::time_point deadlineIn(double seconds)
+{
+  return std::chrono::steady_clock::now() +
+         std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(seconds));
+}
 }  // namespace
 
 class MoveArmSequenceNode
@@ -118,6 +176,10 @@ public:
     declare("execute", true);           // false = plan only
     declare("wait_timeout", 300.0);     // max time a lane waits for an event [s]
     declare("zone_wait_timeout", 300.0);
+
+    // UI support
+    declare("start_paused", false);            // hold every lane before its first step until 'resume'
+    declare("keep_alive_after_finish", true);  // keep the node (and its status topic) up after the sequence ends
 
     // How trajectories reach the robot. Direct execution is what allows both arms to move at once.
     declare("direct_execution", true);
@@ -165,6 +227,11 @@ public:
     return node_->get_node_base_interface();
   }
 
+  bool keepAlive() const
+  {
+    return node_->get_parameter("keep_alive_after_finish").as_bool();
+  }
+
   void setupPlanningScene()
   {
     if (!node_->get_parameter("ground_enabled").as_bool()) return;
@@ -191,13 +258,219 @@ public:
 
   bool run()
   {
-    RCLCPP_INFO(LOGGER, "move_arm_sequence v2 (parallel lanes)");
-    if (!setup()) return false;
+    RCLCPP_INFO(LOGGER, "move_arm_sequence v3 (parallel lanes + UI hooks)");
+    initUi();
+    const bool ok = runImpl();
+    if (ok) {
+      setRunState("done", "");
+    } else if (run_state_ != "failed") {
+      setRunState("failed", "see the node log");
+    }
+    // give the status timer a chance to publish the final state
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    return ok;
+  }
+
+private:
+  enum class Outcome { OK, PLAN_FAILED, EXEC_FAILED };
+  using FJT = control_msgs::action::FollowJointTrajectory;
+  using GripperCmd = control_msgs::action::GripperCommand;
+
+  // ----------------------------------------------------------------- UI hooks
+  // Topics (node name move_arm_sequence):
+  //   ~/status  std_msgs/String JSON, transient_local, republished on change (and every second)
+  //   ~/config  std_msgs/String JSON, transient_local, objects / docks / zones / bases
+  // Services:
+  //   ~/pause, ~/resume  std_srvs/Trigger
+  void initUi()
+  {
+    const auto latched = rclcpp::QoS(1).reliable().transient_local();
+    status_pub_ = node_->create_publisher<std_msgs::msg::String>("~/status", latched);
+    config_pub_ = node_->create_publisher<std_msgs::msg::String>("~/config", latched);
+
+    pause_srv_ = node_->create_service<std_srvs::srv::Trigger>(
+        "~/pause", [this](const std::shared_ptr<std_srvs::srv::Trigger::Request>,
+                          std::shared_ptr<std_srvs::srv::Trigger::Response> res) {
+          setPaused(true);
+          res->success = true;
+          res->message = "paused: each arm stops after its current motion";
+        });
+    resume_srv_ = node_->create_service<std_srvs::srv::Trigger>(
+        "~/resume", [this](const std::shared_ptr<std_srvs::srv::Trigger::Request>,
+                           std::shared_ptr<std_srvs::srv::Trigger::Response> res) {
+          setPaused(false);
+          res->success = true;
+          res->message = "resumed";
+        });
+
+    setRunState("starting", "");
+    status_timer_ = node_->create_wall_timer(std::chrono::milliseconds(200), [this]() { publishStatus(); });
+  }
+
+  void setRunState(const std::string& state, const std::string& error)
+  {
+    std::lock_guard<std::mutex> lk(status_mtx_);
+    run_state_ = state;
+    run_error_ = error;
+  }
+
+  void setStepState(int id, const std::string& state)
+  {
+    if (id < 0) return;
+    std::lock_guard<std::mutex> lk(status_mtx_);
+    if (id < static_cast<int>(status_.size())) status_[id].state = state;
+  }
+
+  void setStepMessage(int id, const std::string& msg)
+  {
+    if (id < 0) return;
+    std::lock_guard<std::mutex> lk(status_mtx_);
+    if (id < static_cast<int>(status_.size())) status_[id].msg = msg;
+  }
+
+  void markSkippedIfPending(int id, const std::string& why)
+  {
+    std::lock_guard<std::mutex> lk(status_mtx_);
+    if (id >= 0 && id < static_cast<int>(status_.size()) && status_[id].state == "pending") {
+      status_[id].state = "skipped";
+      status_[id].msg = why;
+    }
+  }
+
+  // Attach a reason to the step this thread is running (shown in the UI, kept if the step fails)
+  void stepNote(const std::string& msg)
+  {
+    setStepMessage(g_step_id, msg);
+  }
+
+  void publishStatus()
+  {
+    std::vector<StepStatus> st;
+    std::string rs, err;
+    {
+      std::lock_guard<std::mutex> lk(status_mtx_);
+      st = status_;
+      rs = run_state_;
+      err = run_error_;
+    }
+    std::vector<std::string> events;
+    std::map<std::string, std::string> zone_holders;
+    bool paused;
+    {
+      std::lock_guard<std::mutex> lk(sync_mtx_);
+      events.assign(events_.begin(), events_.end());
+      for (const auto& kv : zones_) zone_holders[kv.first] = kv.second.holder;
+      paused = paused_;
+    }
+
+    std::ostringstream o;
+    o << "{\"type\":\"status\",\"run_state\":" << jstr(rs) << ",\"error\":" << jstr(err)
+      << ",\"paused\":" << (paused ? "true" : "false") << ",\"steps\":[";
+    for (size_t i = 0; i < st.size(); ++i) {
+      if (i) o << ",";
+      o << "{\"id\":" << i << ",\"text\":" << jstr(st[i].text) << ",\"arm\":" << jstr(st[i].lane)
+        << ",\"state\":" << jstr(st[i].state) << ",\"msg\":" << jstr(st[i].msg) << "}";
+    }
+    o << "],\"events\":[";
+    for (size_t i = 0; i < events.size(); ++i) o << (i ? "," : "") << jstr(events[i]);
+    o << "],\"zones\":{";
+    bool first = true;
+    for (const auto& kv : zone_holders) {
+      o << (first ? "" : ",") << jstr(kv.first) << ":" << jstr(kv.second);
+      first = false;
+    }
+    o << "}}";
+
+    const std::string js = o.str();
+    const auto now = std::chrono::steady_clock::now();
+    if (js == last_status_json_ && now - last_status_pub_ < std::chrono::seconds(1)) return;
+    last_status_json_ = js;
+    last_status_pub_ = now;
+    std_msgs::msg::String msg;
+    msg.data = js;
+    status_pub_->publish(msg);
+  }
+
+  void publishConfig()
+  {
+    std::ostringstream o;
+    o << "{\"type\":\"config\",\"objects\":[";
+    bool first = true;
+    for (const auto& kv : objects_) {
+      const auto slash = kv.first.find('/');
+      o << (first ? "" : ",") << "{\"key\":" << jstr(kv.first) << ",\"category\":" << jstr(kv.first.substr(0, slash))
+        << ",\"id\":" << jstr(kv.first.substr(slash + 1)) << ",\"xyz\":" << jvec(kv.second) << "}";
+      first = false;
+    }
+    o << "],\"docks\":{";
+    first = true;
+    for (const auto& kv : docks_) {
+      o << (first ? "" : ",") << jstr(kv.first) << ":" << jvec(kv.second);
+      first = false;
+    }
+    o << "},\"bases\":{";
+    first = true;
+    for (const auto& kv : bases_) {
+      o << (first ? "" : ",") << jstr(kv.first) << ":" << jvec(kv.second);
+      first = false;
+    }
+    o << "},\"zones\":[";
+    first = true;
+    {
+      std::lock_guard<std::mutex> lk(sync_mtx_);
+      for (const auto& kv : zones_) {
+        o << (first ? "" : ",") << "{\"name\":" << jstr(kv.first) << ",\"min\":" << jvec(kv.second.min)
+          << ",\"max\":" << jvec(kv.second.max) << "}";
+        first = false;
+      }
+    }
+    o << "]}";
+    std_msgs::msg::String msg;
+    msg.data = o.str();
+    config_pub_->publish(msg);
+  }
+
+  // ------------------------------------------------------------ pause/resume
+  void setPaused(bool paused)
+  {
+    std::lock_guard<std::mutex> lk(sync_mtx_);
+    if (paused_ != paused) RCLCPP_INFO(LOGGER, paused ? "PAUSED" : "RESUMED");
+    paused_ = paused;
+    sync_cv_.notify_all();
+  }
+
+  // Blocks while paused. Returns false if the run was aborted meanwhile.
+  bool waitIfPaused(const std::string& arm, int step_id)
+  {
+    std::unique_lock<std::mutex> lk(sync_mtx_);
+    if (!paused_ || abort_) return !abort_;
+    RCLCPP_INFO(LOGGER, "[%s] paused, holding", arm.c_str());
+    setStepMessage(step_id, "held: paused");
+    while (paused_ && !abort_) {
+      if (!rclcpp::ok()) {
+        abort_ = true;
+        break;
+      }
+      sync_cv_.wait_for(lk, std::chrono::milliseconds(200));
+    }
+    setStepMessage(step_id, "");
+    if (!abort_) RCLCPP_INFO(LOGGER, "[%s] resumed", arm.c_str());
+    return !abort_;
+  }
+
+  // -------------------------------------------------------------------- run
+  bool runImpl()
+  {
+    if (!setup()) {
+      setRunState("failed", "setup failed, see the node log");
+      return false;
+    }
 
     // ---- Parse ----
     const auto lines = node_->get_parameter("sequence").as_string_array();
     if (lines.empty()) {
       RCLCPP_ERROR(LOGGER, "Parameter 'sequence' is empty, nothing to do");
+      setRunState("failed", "sequence is empty");
       return false;
     }
     std::vector<Step> parsed;
@@ -212,12 +485,23 @@ public:
       }
       parsed.push_back(s);
     }
-    if (!ok) return false;
+    if (!ok) {
+      setRunState("failed", "sequence has errors, see the node log");
+      return false;
+    }
 
     // ---- Assign each step to an arm's lane ----
     // Move: explicit arm= or nearest base. Everything else: explicit arm, or the arm of the previous step.
     // "home all" / "dock all" expand into one step per arm.
     for (auto& arm : arms_) lanes_[arm];  // make sure both lanes exist
+    auto addStep = [&](Step& s) {
+      {
+        std::lock_guard<std::mutex> lk(status_mtx_);
+        s.id = static_cast<int>(status_.size());
+        status_.push_back(StepStatus{ s.text, s.lane, "pending", "" });
+      }
+      lanes_[s.lane].push_back(s);
+    };
     std::string prev_arm;
     for (size_t i = 0; i < parsed.size(); ++i) {
       Step s = parsed[i];
@@ -227,7 +511,7 @@ public:
           c.arm = arm;
           c.lane = arm;
           c.all = false;
-          lanes_[arm].push_back(c);
+          addStep(c);
         }
         prev_arm.clear();  // "all" leaves no single arm to inherit
         continue;
@@ -244,10 +528,12 @@ public:
         }
       }
       prev_arm = s.lane;
-      lanes_[s.lane].push_back(s);
+      addStep(s);
     }
-    if (!ok) return false;
-    if (!validate()) return false;
+    if (!ok || !validate()) {
+      setRunState("failed", "sequence has errors, see the node log");
+      return false;
+    }
 
     for (auto& arm : arms_) {
       RCLCPP_INFO(LOGGER, "lane %s: %zu step(s)", arm.c_str(), lanes_[arm].size());
@@ -255,7 +541,14 @@ public:
       lane_ok_[arm] = true;
     }
 
+    publishConfig();
+    if (node_->get_parameter("start_paused").as_bool()) {
+      setPaused(true);
+      RCLCPP_INFO(LOGGER, "start_paused: waiting for 'resume' (UI button or 'ros2 service call ~/resume')");
+    }
+
     // ---- Run both lanes at the same time ----
+    setRunState("running", "");
     std::vector<std::thread> threads;
     for (auto& arm : arms_) {
       if (lanes_[arm].empty()) continue;
@@ -268,11 +561,6 @@ public:
     RCLCPP_INFO(LOGGER, all_ok ? "Sequence complete." : "Sequence finished with failures.");
     return all_ok;
   }
-
-private:
-  enum class Outcome { OK, PLAN_FAILED, EXEC_FAILED };
-  using FJT = control_msgs::action::FollowJointTrajectory;
-  using GripperCmd = control_msgs::action::GripperCommand;
 
   // ------------------------------------------------------------------ setup
   bool setup()
@@ -355,21 +643,18 @@ private:
     return true;
   }
 
+  // Any key under objects: is a category, so you are not limited to A and B.
   void loadObjects()
   {
     const auto listed = node_->list_parameters({ "objects" }, 10);
     for (const auto& name : listed.names) {
       const auto parts = splitString(name, '.');
-      if (parts.size() != 3) {
-        RCLCPP_WARN(LOGGER, "Ignoring '%s': expected objects.<A|B>.<id>", name.c_str());
+      if (parts.size() != 3 || parts[1].empty() || parts[2].empty()) {
+        RCLCPP_WARN(LOGGER, "Ignoring '%s': expected objects.<category>.<id>", name.c_str());
         continue;
       }
       const std::string& cat = parts[1];
       const std::string& id = parts[2];
-      if (cat != "A" && cat != "B") {
-        RCLCPP_WARN(LOGGER, "Ignoring '%s': category must be A or B", name.c_str());
-        continue;
-      }
       Eigen::Vector3d v;
       if (!toVec3(node_->get_parameter(name), v)) {
         RCLCPP_WARN(LOGGER, "Ignoring '%s': value must be a list of 3 numbers [x, y, z]", name.c_str());
@@ -378,6 +663,10 @@ private:
       objects_[cat + "/" + id] = v;
       RCLCPP_INFO(LOGGER, "object %s/%s at [%.3f %.3f %.3f]", cat.c_str(), id.c_str(), v.x(), v.y(), v.z());
     }
+
+    std::map<std::string, int> counts;
+    for (const auto& kv : objects_) ++counts[kv.first.substr(0, kv.first.find('/'))];
+    for (const auto& c : counts) RCLCPP_INFO(LOGGER, "category %s: %d object(s)", c.first.c_str(), c.second);
   }
 
   void loadDocks()
@@ -455,7 +744,7 @@ private:
       return false;
     }
     if (matches.size() > 1) {
-      err = "id '" + ref + "' exists in both categories, use A/" + ref + " or B/" + ref;
+      err = "id '" + ref + "' exists in more than one category, use <category>/" + ref;
       return false;
     }
     out = objects_.at(matches[0]);
@@ -655,19 +944,36 @@ private:
     const bool stop_on_failure = node_->get_parameter("stop_on_failure").as_bool();
     const double inter_delay = node_->get_parameter("inter_step_delay").as_double();
 
-    for (size_t i = 0; i < steps.size() && rclcpp::ok() && !abort_; ++i) {
-      RCLCPP_INFO(LOGGER, "[%s %zu/%zu] %s", arm.c_str(), i + 1, steps.size(), steps[i].text.c_str());
-      if (!executeStep(arm, steps[i])) {
-        if (abort_) return;
-        RCLCPP_ERROR(LOGGER, "[%s] step %zu failed: %s", arm.c_str(), i + 1, steps[i].text.c_str());
+    size_t i = 0;
+    for (; i < steps.size() && rclcpp::ok() && !abort_; ++i) {
+      const Step& s = steps[i];
+      if (!waitIfPaused(arm, s.id)) break;  // aborted while paused; this step stays pending -> skipped below
+
+      g_step_id = s.id;
+      setStepState(s.id, "running");
+      RCLCPP_INFO(LOGGER, "[%s %zu/%zu] %s", arm.c_str(), i + 1, steps.size(), s.text.c_str());
+
+      if (executeStep(arm, s)) {
+        setStepState(s.id, "done");
+      } else if (abort_) {
+        setStepState(s.id, "skipped");
+        setStepMessage(s.id, "aborted");
+        ++i;
+        break;
+      } else {
+        setStepState(s.id, "failed");
+        RCLCPP_ERROR(LOGGER, "[%s] step %zu failed: %s", arm.c_str(), i + 1, s.text.c_str());
         lane_ok_[arm] = false;
         if (stop_on_failure) {
           setAbort();
-          return;
+          ++i;
+          break;
         }
       }
-      if (inter_delay > 0.0 && steps[i].type != Step::Type::DELAY) sleepFor(inter_delay);
+      if (inter_delay > 0.0 && s.type != Step::Type::DELAY) sleepFor(inter_delay);
     }
+    for (; i < steps.size(); ++i) markSkippedIfPending(steps[i].id, "not run");
+    g_step_id = -1;
 
     std::vector<std::string> held = heldZones(arm);
     if (!held.empty()) {
@@ -688,7 +994,7 @@ private:
         return true;
 
       case Step::Type::MOVE:
-        return moveToPoint(arm, s.pos + Eigen::Vector3d(0, 0, s.dz), false);
+        return moveToPoint(arm, s.pos + Eigen::Vector3d(0, 0, s.dz), false, s.text);
 
       case Step::Type::OPEN:
       case Step::Type::CLOSE:
@@ -737,21 +1043,33 @@ private:
   bool waitEvent(const std::string& name, const std::string& arm)
   {
     std::unique_lock<std::mutex> lk(sync_mtx_);
-    const auto deadline = std::chrono::steady_clock::now() +
-                          std::chrono::duration<double>(node_->get_parameter("wait_timeout").as_double());
-    bool logged = false;
+    const auto deadline = deadlineIn(node_->get_parameter("wait_timeout").as_double());
+    bool waited = false;
     while (!abort_ && !events_.count(name)) {
-      if (!logged) {
+      if (!waited) {
+        waited = true;
         RCLCPP_INFO(LOGGER, "[%s] waiting for '%s'...", arm.c_str(), name.c_str());
-        logged = true;
+        setStepState(g_step_id, "waiting");
+        setStepMessage(g_step_id, "waiting for event '" + name + "'");
       }
-      if (sync_cv_.wait_until(lk, deadline) == std::cv_status::timeout && !events_.count(name)) {
+      if (!rclcpp::ok()) {
+        abort_ = true;
+        break;
+      }
+      const auto now = std::chrono::steady_clock::now();
+      if (now >= deadline) {
         RCLCPP_ERROR(LOGGER, "[%s] timed out waiting for '%s'", arm.c_str(), name.c_str());
+        stepNote("timed out waiting for event '" + name + "'");
         return false;
       }
+      sync_cv_.wait_until(lk, std::min(deadline, now + std::chrono::milliseconds(200)));
     }
     if (abort_) return false;
-    if (logged) RCLCPP_INFO(LOGGER, "[%s] '%s' received, continuing", arm.c_str(), name.c_str());
+    if (waited) {
+      RCLCPP_INFO(LOGGER, "[%s] '%s' received, continuing", arm.c_str(), name.c_str());
+      setStepState(g_step_id, "running");
+      setStepMessage(g_step_id, "");
+    }
     return true;
   }
 
@@ -770,30 +1088,44 @@ private:
   {
     if (names.empty()) return true;
     std::unique_lock<std::mutex> lk(sync_mtx_);
-    auto free = [&]() {
+    auto blocker = [&]() -> std::string {
       for (const auto& n : names) {
         const auto& h = zones_.at(n).holder;
-        if (!h.empty() && h != arm) return false;
+        if (!h.empty() && h != arm) return h;
       }
-      return true;
+      return "";
     };
-    const auto deadline = std::chrono::steady_clock::now() +
-                          std::chrono::duration<double>(node_->get_parameter("zone_wait_timeout").as_double());
-    bool logged = false;
-    while (!abort_ && !free()) {
-      if (!logged) {
-        RCLCPP_INFO(LOGGER, "[%s] waiting for the other arm to leave zone '%s'...", arm.c_str(), names[0].c_str());
-        logged = true;
+    const auto deadline = deadlineIn(node_->get_parameter("zone_wait_timeout").as_double());
+    bool waited = false;
+    while (!abort_) {
+      const std::string b = blocker();
+      if (b.empty()) break;
+      if (!waited) {
+        waited = true;
+        RCLCPP_INFO(LOGGER, "[%s] waiting for %s to leave zone '%s'...", arm.c_str(), b.c_str(), names[0].c_str());
+        setStepState(g_step_id, "waiting");
+        setStepMessage(g_step_id, "waiting: zone '" + names[0] + "' is held by " + b);
       }
-      if (sync_cv_.wait_until(lk, deadline) == std::cv_status::timeout && !free()) {
+      if (!rclcpp::ok()) {
+        abort_ = true;
+        break;
+      }
+      const auto now = std::chrono::steady_clock::now();
+      if (now >= deadline) {
         RCLCPP_ERROR(LOGGER, "[%s] timed out waiting for zone '%s' (is the other arm parked inside it?)",
                      arm.c_str(), names[0].c_str());
+        stepNote("timed out waiting for zone '" + names[0] + "'");
         return false;
       }
+      sync_cv_.wait_until(lk, std::min(deadline, now + std::chrono::milliseconds(200)));
     }
     if (abort_) return false;
     for (const auto& n : names) zones_.at(n).holder = arm;
-    if (logged) RCLCPP_INFO(LOGGER, "[%s] zone '%s' is free, entering", arm.c_str(), names[0].c_str());
+    if (waited) {
+      RCLCPP_INFO(LOGGER, "[%s] zone '%s' is free, entering", arm.c_str(), names[0].c_str());
+      setStepState(g_step_id, "running");
+      setStepMessage(g_step_id, "");
+    }
     return true;
   }
 
@@ -822,7 +1154,7 @@ private:
 
   void sleepFor(double seconds)
   {
-    const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+    const auto end = deadlineIn(seconds);
     while (rclcpp::ok() && !abort_ && std::chrono::steady_clock::now() < end)
       std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
@@ -830,11 +1162,12 @@ private:
   // ------------------------------------------------------- motion building
   // Moves the TCP to p. Zones that contain p are reserved first and kept; all others held by this arm are
   // released once the move has finished.
-  bool moveToPoint(const std::string& arm, const Eigen::Vector3d& p, bool is_dock)
+  bool moveToPoint(const std::string& arm, const Eigen::Vector3d& p, bool is_dock,
+                   const std::string& step_ = "not specified")
   {
     const auto needed = zonesContaining(p);
     if (!acquireZones(arm, needed)) return false;
-    if (moveWithArm(arm, p) != Outcome::OK) return false;
+    if (moveWithArm(arm, p, step_) != Outcome::OK) return false;
     releaseZonesExcept(arm, needed);
     docked_[arm] = is_dock;
     return true;
@@ -843,10 +1176,10 @@ private:
   bool dockArm(const std::string& arm)
   {
     RCLCPP_INFO(LOGGER, "[%s] docking", arm.c_str());
-    return moveToPoint(arm, docks_.at(arm), true);
+    return moveToPoint(arm, docks_.at(arm), true, "dock");
   }
 
-  Outcome moveWithArm(const std::string& arm, const Eigen::Vector3d& pos)
+  Outcome moveWithArm(const std::string& arm, const Eigen::Vector3d& pos, const std::string& step_ = "not specified")
   {
     const std::string group = arm + "_manipulator";
     const std::string tcp_link = arm + "_tcp_link";
@@ -890,7 +1223,7 @@ private:
     task.add(std::move(current));
 
     auto connect = std::make_unique<mtc::stages::Connect>(
-        "move to target", mtc::stages::Connect::GroupPlannerVector{ { group, samplings_.at(arm) } });
+        "move to target: " + step_, mtc::stages::Connect::GroupPlannerVector{ { group, samplings_.at(arm) } });
     connect->setTimeout(node_->get_parameter("connect_timeout").as_double());
     connect->properties().configureInitFrom(mtc::Stage::PARENT);
     task.add(std::move(connect));
@@ -957,6 +1290,7 @@ private:
         task.init();
       } catch (mtc::InitStageException& e) {
         RCLCPP_ERROR_STREAM(LOGGER, e);
+        stepNote("task init failed");
         return Outcome::PLAN_FAILED;
       }
     }
@@ -964,6 +1298,7 @@ private:
       RCLCPP_ERROR(LOGGER, "[%s] planning failed ('no IK found' = unreachable pose; failure at 'move to target' = "
                            "collision / no path)",
                    arm.c_str());
+      stepNote("planning failed (no IK or no collision-free path)");
       return Outcome::PLAN_FAILED;
     }
 
@@ -974,12 +1309,16 @@ private:
       return Outcome::OK;
     }
 
+    // A pause requested while planning holds the arm here, before it starts moving
+    if (!waitIfPaused(arm, g_step_id)) return Outcome::EXEC_FAILED;
+
     if (!direct_) {
       // Through move_group: only one trajectory at a time
       std::lock_guard<std::mutex> lk(exec_mtx_);
       const auto result = task.execute(*task.solutions().front());
       if (result.val != moveit_msgs::msg::MoveItErrorCodes::SUCCESS) {
         RCLCPP_ERROR(LOGGER, "[%s] execution failed (error code %d)", arm.c_str(), result.val);
+        stepNote("execution failed (error code " + std::to_string(result.val) + ")");
         return Outcome::EXEC_FAILED;
       }
       return Outcome::OK;
@@ -1008,11 +1347,13 @@ private:
     auto gh_future = client->async_send_goal(goal);
     if (gh_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
       RCLCPP_ERROR(LOGGER, "[%s] trajectory goal was not accepted in time", arm.c_str());
+      stepNote("trajectory goal not accepted in time");
       return false;
     }
     auto gh = gh_future.get();
     if (!gh) {
       RCLCPP_ERROR(LOGGER, "[%s] trajectory goal rejected by the controller", arm.c_str());
+      stepNote("trajectory rejected by the controller");
       return false;
     }
     auto res_future = client->async_get_result(gh);
@@ -1021,11 +1362,13 @@ private:
     if (res_future.wait_for(std::chrono::duration<double>(limit)) != std::future_status::ready) {
       RCLCPP_ERROR(LOGGER, "[%s] trajectory did not finish within %.1f s, cancelling", arm.c_str(), limit);
       client->async_cancel_goal(gh);
+      stepNote("trajectory did not finish in time");
       return false;
     }
     const auto res = res_future.get();
     if (res.code != rclcpp_action::ResultCode::SUCCEEDED) {
       RCLCPP_ERROR(LOGGER, "[%s] trajectory execution failed (code %d)", arm.c_str(), static_cast<int>(res.code));
+      stepNote("trajectory execution failed (code " + std::to_string(static_cast<int>(res.code)) + ")");
       return false;
     }
     return true;
@@ -1042,11 +1385,13 @@ private:
     auto gh_future = client->async_send_goal(goal);
     if (gh_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
       RCLCPP_ERROR(LOGGER, "[%s] gripper goal was not accepted in time", arm.c_str());
+      stepNote("gripper goal not accepted in time");
       return false;
     }
     auto gh = gh_future.get();
     if (!gh) {
       RCLCPP_ERROR(LOGGER, "[%s] gripper goal rejected by the controller", arm.c_str());
+      stepNote("gripper goal rejected");
       return false;
     }
     auto res_future = client->async_get_result(gh);
@@ -1054,12 +1399,14 @@ private:
     if (res_future.wait_for(std::chrono::duration<double>(limit)) != std::future_status::ready) {
       RCLCPP_ERROR(LOGGER, "[%s] gripper did not finish within %.1f s, cancelling", arm.c_str(), limit);
       client->async_cancel_goal(gh);
+      stepNote("gripper did not finish in time");
       return false;
     }
     const auto res = res_future.get();
     const bool stalled = res.result && res.result->stalled;  // closing on an object stalls, which is fine
     if (res.code != rclcpp_action::ResultCode::SUCCEEDED && !stalled) {
       RCLCPP_ERROR(LOGGER, "[%s] gripper command failed (code %d)", arm.c_str(), static_cast<int>(res.code));
+      stepNote("gripper command failed");
       return false;
     }
     return true;
@@ -1074,7 +1421,7 @@ private:
   Eigen::Isometry3d ik_frame_ = Eigen::Isometry3d::Identity();
 
   std::map<std::string, Eigen::Vector3d> bases_;
-  std::map<std::string, Eigen::Vector3d> objects_;  // key "A/a1"
+  std::map<std::string, Eigen::Vector3d> objects_;  // key "<category>/<id>"
   std::map<std::string, Eigen::Vector3d> docks_;
   std::map<std::string, Zone> zones_;               // guarded by sync_mtx_ after startup
   std::map<std::string, std::vector<Step>> lanes_;
@@ -1086,12 +1433,27 @@ private:
   std::map<std::string, rclcpp_action::Client<FJT>::SharedPtr> arm_clients_;
   std::map<std::string, rclcpp_action::Client<GripperCmd>::SharedPtr> hand_clients_;
 
-  std::mutex sync_mtx_;  // events, zones, abort flag
+  // Synchronisation between lanes: events, zones, pause and abort. Lock order: sync_mtx_ -> status_mtx_.
+  std::mutex sync_mtx_;
   std::condition_variable sync_cv_;
   std::set<std::string> events_;
+  bool paused_ = false;                  // guarded by sync_mtx_
   std::atomic<bool> abort_{ false };
   std::mutex init_mtx_;
   std::mutex exec_mtx_;
+
+  // Status for the UI
+  std::mutex status_mtx_;
+  std::vector<StepStatus> status_;       // index = Step::id
+  std::string run_state_ = "starting";   // starting | running | done | failed
+  std::string run_error_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr config_pub_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr pause_srv_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr resume_srv_;
+  rclcpp::TimerBase::SharedPtr status_timer_;
+  std::string last_status_json_;
+  std::chrono::steady_clock::time_point last_status_pub_{};
 };
 
 int main(int argc, char** argv)
@@ -1108,8 +1470,14 @@ int main(int argc, char** argv)
   node->setupPlanningScene();
   const bool ok = node->run();
 
+  // Stay up after the sequence so the UI keeps showing the final state (Ctrl-C to quit)
+  if (node->keepAlive() && rclcpp::ok()) {
+    RCLCPP_INFO(LOGGER, "Sequence finished; staying alive for the UI. Press Ctrl-C to exit.");
+    while (rclcpp::ok()) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+
   executor.cancel();
   spin.join();
-  rclcpp::shutdown();
+  // rclcpp::shutdown();
   return ok ? 0 : 1;
 }

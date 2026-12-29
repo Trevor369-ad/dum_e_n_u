@@ -9,7 +9,8 @@ find_package(moveit_task_constructor_core REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(tf2_eigen REQUIRED)
 find_package(control_msgs REQUIRED)
-
+find_package(std_srvs REQUIRED)
+find_package(std_msgs REQUIRED)
 
 add_executable(mtc_node src/mtc_node.cpp)
 ament_target_dependencies(
@@ -54,6 +55,8 @@ ament_target_dependencies(
   tf2_geometry_msgs
   tf2_eigen
   control_msgs
+  std_srvs
+  std_msgs
 )
 
 install(TARGETS move_arm_sequence
@@ -95,6 +98,8 @@ endif()
 install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 install(DIRECTORY src DESTINATION share/${PROJECT_NAME})
 install(FILES .setup_assistant DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/sequence_ui_server.py DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY web DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

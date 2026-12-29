@@ -9,19 +9,19 @@ move_arm_sequence:
     # ------------------------------------------------------------------
     objects:
       A:
-        a1: [0.30, 0.30, 0.05]    # dum_e pick
-        a2: [-0.30, 0.30, 0.05]   # dum_u pick
-      B:
-        b1: [0.05, 0.00, 0.05]    # dum_e place (centre)
-        b2: [-0.05, 0.00, 0.15]    # dum_u place (on top of b1)
+        a1: [0.30, 0.30, 0.02]   
+        a2: [-0.30, 0.30, 0.02]   
+      Targets:
+        t1: [0.05, 0.00, 0.00]    
+        t2: [-0.05, 0.00, 0.00]    
 
     # ------------------------------------------------------------------
     # DOCKING STATIONS: where each arm parks, away from the shared workspace.
     # PLACEHOLDER VALUES: use a spot each arm can reach tool-down.
     # ------------------------------------------------------------------
     docking_station:
-      dum_e: [0.15, 0.00, 0.15]
-      dum_u: [-0.15, 0.00, 0.15]
+      dum_e: [0.2, 0.00, 0.15]
+      dum_u: [-0.2, 0.00, 0.15]
 
     # ------------------------------------------------------------------
     # ZONES: boxes that only ONE arm may occupy at a time. Any move whose
@@ -31,8 +31,8 @@ move_arm_sequence:
     # ------------------------------------------------------------------
     zones:
       center:
-        min: [0.15, -0.15, -0.01]
-        max: [0.55, 0.15, 0.40]
+        min: [-0.18, -0.15, -0.01]
+        max: [0.18, 0.15, 0.40]
 
     # ------------------------------------------------------------------
     # SEQUENCE. Each step belongs to one arm. The list is split into a lane
@@ -58,15 +58,15 @@ move_arm_sequence:
       - "open arm=dum_e"
       - "open arm=dum_u"
 
-      # ---- dum_e: pick a1, place at b1, get out of the way ----
+      # ---- dum_e: pick a1, place at t1, get out of the way ----
       - "move a1 dz=0.10" 
       - "move a1"
       - "close"
       - "move a1 dz=0.10"
-      - "move b1 dz=0.10"                # enters zone 'center'
-      - "move b1"
+      - "move t1 dz=0.10"                # enters zone 'center'
+      - "move t1"
       - "open"
-      - "move b1 dz=0.10"
+      - "move t1 dz=0.10"
       - "dock"                           # leaves the zone
       - "signal e_clear"
 
@@ -76,10 +76,10 @@ move_arm_sequence:
       - "close"
       - "move a2 dz=0.10"
       - "wait_for e_clear dock"          # parks, waits for dum_e, then carries on
-      - "move b2 dz=0.10"
-      - "move b2"
+      - "move t2 dz=0.10"
+      - "move t2"
       - "open"
-      - "move b2 dz=0.10"
+      - "move t2 dz=0.10"
       - "dock"
 
     stop_on_failure: true         # a failed step aborts both lanes
@@ -126,7 +126,7 @@ move_arm_sequence:
     hand_close_pose: close
     ready_pose: ready
 
-    ground_enabled: false
+    ground_enabled: true
     ground_top_z: -0.001
     ground_size_xy: 2.0
     ground_thickness: 0.02

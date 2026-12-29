@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dual-arm sequence</title>
+<style>
+  :root {
+    --bg: #14181d; --panel: #1b2027; --line: #2a323c; --text: #d7dde4; --dim: #7d8896;
+    --e: #2ec4b6; --u: #ff9f1c;
+    --pending: #6b7684; --running: #4da3ff; --waiting: #f2c14e; --done: #4cc38a; --failed: #ef5b5b; --skipped: #4a525c;
+    --side-w: 560px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { display: flex; height: 100%; height: 100dvh; position: relative; }
+
+  /* ---- sidebar + splitter ---- */
+  #side { width: var(--side-w); flex: none; min-width: 0; display: flex; flex-direction: column; background: var(--panel);
+    container-type: inline-size; container-name: side; }
+  #app.collapsed #side, #app.collapsed #splitter { display: none; }
+  #splitter { flex: none; width: 10px; margin: 0 -5px; position: relative; z-index: 6; cursor: col-resize;
+    touch-action: none; outline: none; }
+  #splitter::after { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: var(--line);
+    transition: background .15s; }
+  #splitter:hover::after, #splitter.drag::after, #splitter:focus-visible::after { background: var(--running); }
+  #view { flex: 1; position: relative; min-width: 0; }
+  #view canvas { display: block; }
+  body.dragging { user-select: none; -webkit-user-select: none; cursor: col-resize; }
+  body.dragging #view { pointer-events: none; }
+
+  header { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; flex: 1; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: #2a323c; color: var(--text); }
+  .pill.ok { background: #1f4a37; color: #7ee2b0; }
+  .pill.bad { background: #5a2626; color: #ff9b9b; }
+  .pill.warn { background: #5a4a1c; color: #f2c14e; }
+  .pill.run { background: #1d3b5c; color: #8fc4ff; }
+  button { font: inherit; font-weight: 600; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--line);
+    background: #252c35; color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { background: #2e3743; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.small { padding: 3px 10px; font-weight: 500; }
+  #pause:not(:disabled) { border-color: #8a6d1f; }
+  #resume:not(:disabled) { border-color: #2d7d5a; }
+  #banner { display: none; margin-top: 10px; padding: 7px 10px; border-radius: 6px; background: #4a3b12; color: #f2c14e; }
+  #banner.show { display: block; }
+
+  #summary { display: flex; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--dim);
+    flex-wrap: wrap; }
+  #summary b { color: var(--text); }
+  #sync { padding: 6px 14px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 12px; }
+  #sync .chip { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 7px; border-radius: 4px; background: #252c35;
+    color: var(--text); }
+
+  /* ---- step lanes: dum_e left, dum_u right ---- */
+  #steps { flex: 1; overflow-y: auto; padding: 0 10px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    align-content: start; align-items: start; -webkit-overflow-scrolling: touch; }
+  .btns { margin-left: auto; display: flex; gap: 8px; }
+  @container side (max-width: 430px) {
+    #steps { grid-template-columns: 1fr; }
+    .btns { flex: 1 1 100%; }
+    .btns button { flex: 1; }
+  }
+  .lane { min-width: 0; }
+  .lane h2 { position: sticky; top: 0; z-index: 1; margin: 0 0 6px; padding: 10px 2px 6px; font-size: 13px;
+    background: var(--panel); border-bottom: 2px solid var(--line); display: flex; justify-content: space-between;
+    align-items: baseline; }
+  .lane.dum_e h2 { color: var(--e); border-bottom-color: var(--e); }
+  .lane.dum_u h2 { color: var(--u); border-bottom-color: var(--u); }
+  .lane h2 small { color: var(--dim); font-weight: 400; font-size: 11px; }
+  .lane .empty { color: var(--dim); padding: 6px 2px; }
+  .step { display: grid; grid-template-columns: 24px 1fr; gap: 2px 8px; align-items: start; padding: 6px 8px;
+    border-radius: 6px; border-left: 3px solid var(--pending); margin-bottom: 3px; background: #1f252d; }
+  .step .n { color: var(--dim); text-align: right; grid-row: 1; }
+  .step .t { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-word; }
+  .step .st { grid-column: 2; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .step .m { grid-column: 2; color: var(--dim); font-size: 11.5px; }
+  .step.pending { border-left-color: var(--pending); } .step.pending .st { color: var(--pending); }
+  .step.running { border-left-color: var(--running); background: #1d2a3a; } .step.running .st { color: var(--running); }
+  .step.waiting { border-left-color: var(--waiting); background: #2b2819; } .step.waiting .st { color: var(--waiting); }
+  .step.done { border-left-color: var(--done); } .step.done .st { color: var(--done); }
+  .step.failed { border-left-color: var(--failed); background: #2f1d1d; } .step.failed .st { color: var(--failed); }
+  .step.failed .m { color: #ff9b9b; }
+  .step.skipped { border-left-color: var(--skipped); opacity: .6; } .step.skipped .st { color: var(--skipped); }
+  .step.running .st::after { content: " \25CF"; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  /* ---- 3D view overlays ---- */
+  #show { display: none; position: absolute; top: 10px; left: 10px; z-index: 4; background: rgba(27,32,39,.92); }
+  #app.collapsed #show { display: block; }
+  #tools { position: absolute; top: 10px; right: 10px; background: rgba(27,32,39,.9); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; }
+  #tools label { display: block; margin: 2px 0; cursor: pointer; user-select: none; }
+  #legend { position: absolute; left: 10px; bottom: 10px; background: rgba(27,32,39,.9); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; max-width: 300px; font-size: 12px; }
+  #legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  #toast { position: absolute; bottom: 14px; right: 14px; padding: 8px 12px; border-radius: 6px; background: #5a2626;
+    color: #ffb0b0; display: none; z-index: 8; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--dim); pointer-events: none; text-align: center; padding: 20px; }
+
+  /* ---- phones: the panel becomes a drawer over the 3D view; drag its edge to resize ---- */
+  @media (max-width: 760px) {
+    #app { display: block; }
+    #view { position: absolute; inset: 0; }
+    #side { position: absolute; left: 0; top: 0; bottom: 0; z-index: 5; box-shadow: 6px 0 24px rgba(0,0,0,.55); }
+    #splitter { position: absolute; top: 0; bottom: 0; left: var(--side-w); width: 30px; margin: 0 0 0 -15px; z-index: 6; }
+    #splitter::after { left: 14px; }
+    #splitter::before { content: ""; position: absolute; left: 9px; top: 50%; width: 12px; height: 56px; margin-top: -28px;
+      border-radius: 7px; background: #2a323c; border: 1px solid #44505f; }
+    button { min-height: 38px; }
+    button.small { min-width: 38px; }
+    #tools { padding: 6px 8px; font-size: 12px; }
+    #legend { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header>
+      <div class="row" style="margin-bottom:8px">
+        <h1>Dual-arm sequence</h1>
+        <button id="logout" class="small" hidden>Log out</button>
+        <button id="hide" class="small" title="Hide panel" aria-label="Hide panel">&#8249;</button>
+      </div>
+      <div class="row">
+        <span id="conn" class="pill bad">disconnected</span>
+        <span id="runstate" class="pill">-</span>
+        <span class="btns"><button id="pause" disabled>Pause</button><button id="resume" disabled>Resume</button></span>
+      </div>
+      <div id="banner">PAUSED: each arm finishes its current motion, then holds before its next step.</div>
+    </header>
+    <div id="summary"></div>
+    <div id="sync"></div>
+    <div id="steps"></div>
+  </aside>
+  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize task panel" tabindex="0"
+       title="Drag to resize. Double-click to reset."></div>
+  <main id="view">
+    <button id="show" title="Show task panel">&#9776; Tasks</button>
+    <div id="loading">waiting for the robot model (/robot_description)...</div>
+    <div id="tools">
+      <label><input type="checkbox" id="t-robot" checked> robot</label>
+      <label><input type="checkbox" id="t-scene" checked> planning scene</label>
+      <label><input type="checkbox" id="t-markers" checked> objects / docks / zones</label>
+      <label><input type="checkbox" id="t-grid" checked> grid</label>
+      <div id="diag" style="margin-top:6px;color:var(--dim);font-size:11px;max-width:260px"></div>
+    </div>
+    <div id="legend"></div>
+    <div id="toast"></div>
+  </main>
+</div>
+
+<script type="module">
+// three.js, OrbitControls and the STL/Collada loaders come from one local file (no internet needed).
+let lib;
+try {
+  lib = await import('/static/three-bundle.js');
+} catch (e) {
+  document.getElementById('loading').innerHTML =
+    'Missing <b>web/three-bundle.js</b>: copy it next to index.html and rebuild the package.';
+  throw e;
+}
+const { THREE, OrbitControls, STLLoader, ColladaLoader } = lib;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ARM_COLOR = { dum_e: '#2ec4b6', dum_u: '#ff9f1c' };
+
+// ------------------------------------------------------------------ resizable / collapsible sidebar
+const app = $('app');
+const splitter = $('splitter');
+const mq = window.matchMedia('(max-width: 760px)');
+const MIN_W = 220;
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+};
+const wKey = () => (mq.matches ? 'ui.sideW.mobile' : 'ui.sideW');
+const maxW = () => Math.max(MIN_W, mq.matches ? window.innerWidth - 44 : window.innerWidth - 260);
+const clampW = (w) => Math.max(MIN_W, Math.min(w, maxW()));
+const defaultW = () => (mq.matches ? Math.min(window.innerWidth * 0.8, 380) : Math.min(Math.max(window.innerWidth * 0.42, 560), 760));
+let sideW = defaultW();
+
+function applyW(w, persist) {
+  sideW = clampW(w);
+  document.documentElement.style.setProperty('--side-w', sideW + 'px');
+  splitter.setAttribute('aria-valuenow', Math.round(sideW));
+  if (persist) store.set(wKey(), String(Math.round(sideW)));
+}
+function loadW() { applyW(Number(store.get(wKey())) || defaultW(), false); }
+function setCollapsed(c) { app.classList.toggle('collapsed', c); store.set('ui.collapsed', c ? '1' : '0'); }
+
+loadW();
+setCollapsed(store.get('ui.collapsed') === '1');
+
+splitter.addEventListener('pointerdown', (e) => {
+  splitter.setPointerCapture(e.pointerId);
+  splitter.classList.add('drag');
+  document.body.classList.add('dragging');
+  e.preventDefault();
+});
+splitter.addEventListener('pointermove', (e) => {
+  if (!splitter.hasPointerCapture(e.pointerId)) return;
+  applyW(e.clientX - app.getBoundingClientRect().left, false);
+});
+const endDrag = (e) => {
+  if (splitter.hasPointerCapture(e.pointerId)) splitter.releasePointerCapture(e.pointerId);
+  splitter.classList.remove('drag');
+  document.body.classList.remove('dragging');
+  applyW(sideW, true);
+};
+splitter.addEventListener('pointerup', endDrag);
+splitter.addEventListener('pointercancel', endDrag);
+splitter.addEventListener('dblclick', () => applyW(defaultW(), true));
+splitter.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') { applyW(sideW - 24, true); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { applyW(sideW + 24, true); e.preventDefault(); }
+});
+window.addEventListener('resize', () => applyW(sideW, false));
+mq.addEventListener('change', loadW);          // phone <-> desktop: use the width saved for that mode
+$('hide').onclick = () => setCollapsed(true);
+$('show').onclick = () => setCollapsed(false);
+
+// ------------------------------------------------------------------ 3D scene (ROS convention: z up)
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+view.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14181d);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 50);
+camera.up.set(0, 0, 1);
+camera.position.set(1.0, -1.0, 0.75);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0.15);
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(1, -1, 2);
+scene.add(sun);
+
+const grid = new THREE.GridHelper(2, 20, 0x3a4450, 0x242b34);
+grid.rotation.x = Math.PI / 2;
+scene.add(grid);
+scene.add(new THREE.AxesHelper(0.2));
+
+const robotRoot = new THREE.Group();   // one group per link, moved by TF
+const sceneRoot = new THREE.Group();   // planning scene objects in the fixed frame
+const markerRoot = new THREE.Group();  // objects / docks / zones from the sequence config
+scene.add(robotRoot, sceneRoot, markerRoot);
+
+function resize() {
+  const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight);
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view);
+resize();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+const setPose = (obj, p) => { obj.position.set(p[0], p[1], p[2]); obj.quaternion.set(p[3], p[4], p[5], p[6]); };
+const dispose = (root) => root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
+function clearGroup(g) { while (g.children.length) { const c = g.children[0]; dispose(c); g.remove(c); } }
+
+// ------------------------------------------------------------------ robot model
+let linkGroups = {};
+let fixedFrame = 'world';
+const stl = new STLLoader();
+const dae = new ColladaLoader();
+
+const diag = { links: 0, meshes: 0, ok: 0, fail: [], posed: new Set() };
+function renderDiag() {
+  $('diag').innerHTML = `links ${diag.links}, poses ${diag.posed.size}/${diag.links}<br>meshes ${diag.ok}/${diag.meshes} loaded` +
+    (diag.fail.length
+      ? `, <span style="color:var(--failed)">${diag.fail.length} failed</span><details><summary>show</summary>${diag.fail.map(esc).join('<br>')}</details>`
+      : '');
+}
+function meshDone(ok, url) {
+  if (ok) diag.ok++;
+  else { diag.fail.push(url); console.warn('mesh failed', url); }
+  renderDiag();
+}
+
+function buildVisual(v) {
+  const wrap = new THREE.Group();
+  wrap.position.set(v.xyz[0], v.xyz[1], v.xyz[2]);
+  wrap.quaternion.setFromEuler(new THREE.Euler(v.rpy[0], v.rpy[1], v.rpy[2], 'ZYX'));  // URDF rpy = Rz*Ry*Rx
+  const c = v.color || [0.62, 0.67, 0.73, 1];
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(c[0], c[1], c[2]), metalness: 0.15, roughness: 0.65,
+    transparent: c[3] < 1, opacity: c[3],
+  });
+  if (v.shape === 'mesh') {
+    if (v.ext === 'stl') {
+      stl.load(v.url, (geo) => { const m = new THREE.Mesh(geo, mat); m.scale.set(...v.scale); wrap.add(m); meshDone(true, v.url); },
+        undefined, () => meshDone(false, v.url));
+    } else if (v.ext === 'dae') {
+      dae.load(v.url, (col) => { col.scene.scale.set(...v.scale); wrap.add(col.scene); meshDone(true, v.url); },
+        undefined, () => meshDone(false, v.url));
+    } else {
+      meshDone(false, v.url + ' (unsupported type)');
+    }
+  } else {
+    let geo;
+    if (v.shape === 'box') geo = new THREE.BoxGeometry(...v.size);
+    else if (v.shape === 'sphere') geo = new THREE.SphereGeometry(v.radius, 24, 16);
+    else { geo = new THREE.CylinderGeometry(v.radius, v.radius, v.length, 24); geo.rotateX(Math.PI / 2); }
+    wrap.add(new THREE.Mesh(geo, mat));
+  }
+  return wrap;
+}
+
+function buildModel(msg) {
+  clearGroup(robotRoot);
+  linkGroups = {};
+  diag.links = Object.keys(msg.links).length;
+  diag.meshes = 0; diag.ok = 0; diag.fail = []; diag.posed = new Set();
+  for (const vs of Object.values(msg.links)) for (const v of vs) if (v.shape === 'mesh') diag.meshes++;
+  renderDiag();
+  fixedFrame = msg.fixed_frame || 'world';
+  for (const [name, visuals] of Object.entries(msg.links)) {
+    const g = new THREE.Group();
+    g.name = name;
+    for (const v of visuals) g.add(buildVisual(v));
+    robotRoot.add(g);
+    linkGroups[name] = g;
+  }
+  $('loading').style.display = 'none';
+}
+
+function applyPoses(poses) {
+  const before = diag.posed.size;
+  for (const [name, p] of Object.entries(poses)) { const g = linkGroups[name]; if (g) { setPose(g, p); diag.posed.add(name); } }
+  if (diag.posed.size !== before) renderDiag();
+}
+
+// ------------------------------------------------------------------ planning scene
+let sceneGroups = [];
+function shapeMesh(sh, attached) {
+  const d = sh.dims;
+  let geo;
+  if (sh.type === 1) geo = new THREE.BoxGeometry(d[0], d[1], d[2]);
+  else if (sh.type === 2) geo = new THREE.SphereGeometry(d[0], 24, 16);
+  else if (sh.type === 3) { geo = new THREE.CylinderGeometry(d[1], d[1], d[0], 24); geo.rotateX(Math.PI / 2); }
+  else if (sh.type === 4) { geo = new THREE.ConeGeometry(d[1], d[0], 24); geo.rotateX(Math.PI / 2); }
+  else return null;
+  const mat = new THREE.MeshStandardMaterial({
+    color: attached ? 0xb27cff : 0xe8903a, transparent: true, opacity: 0.6, roughness: 0.8, metalness: 0,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffffff, opacity: 0.35, transparent: true })));
+  return m;
+}
+
+function buildSceneObjects(objs) {
+  for (const g of sceneGroups) { dispose(g); if (g.parent) g.parent.remove(g); }
+  sceneGroups = [];
+  for (const o of objs) {
+    const link = linkGroups[o.frame];
+    const parent = (o.frame !== fixedFrame && link) ? link : sceneRoot;
+    const g = new THREE.Group();
+    setPose(g, o.pose);
+    for (const sh of o.shapes) {
+      const m = shapeMesh(sh, !!o.attached);
+      if (!m) continue;
+      setPose(m, sh.pose);
+      g.add(m);
+    }
+    parent.add(g);
+    sceneGroups.push(g);
+  }
+}
+
+// ------------------------------------------------------------------ sequence config markers
+function hueColor(text) {
+  let h = 0;
+  for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return new THREE.Color().setHSL(h / 360, 0.75, 0.6);
+}
+function label(text, color) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.font = 'bold 34px system-ui, sans-serif';
+  x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 128, 32);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  sp.scale.set(0.12, 0.03, 1);
+  return sp;
+}
+
+function buildConfig(cfg) {
+  clearGroup(markerRoot);
+  const cats = {};
+  for (const o of cfg.objects) {
+    const col = hueColor(o.category);
+    cats[o.category] = '#' + col.getHexString();
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), new THREE.MeshBasicMaterial({ color: col }));
+    s.position.set(...o.xyz);
+    const l = label(o.category + '/' + o.id, '#' + col.getHexString());
+    l.position.set(o.xyz[0], o.xyz[1], o.xyz[2] + 0.04);
+    markerRoot.add(s, l);
+  }
+  for (const [arm, p] of Object.entries(cfg.docks)) {
+    const col = new THREE.Color(ARM_COLOR[arm] || '#ffffff');
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.02), new THREE.MeshBasicMaterial({ color: col, wireframe: true }));
+    m.position.set(...p);
+    const l = label('dock ' + arm, ARM_COLOR[arm] || '#fff');
+    l.position.set(p[0], p[1], p[2] + 0.045);
+    markerRoot.add(m, l);
+  }
+  for (const z of cfg.zones) {
+    const size = z.max.map((v, i) => v - z.min[i]);
+    const ctr = z.max.map((v, i) => (v + z.min[i]) / 2);
+    const geo = new THREE.BoxGeometry(...size);
+    const box = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: 0.06, depthWrite: false }));
+    box.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: 0.6 })));
+    box.position.set(...ctr);
+    const l = label('zone ' + z.name, '#4da3ff');
+    l.position.set(ctr[0], ctr[1], z.max[2] + 0.03);
+    markerRoot.add(box, l);
+  }
+  const rows = Object.entries(cats).map(([c, col]) => `<div><span class="dot" style="background:${col}"></span>${esc(c)}</div>`);
+  rows.push(`<div><span class="dot" style="background:${ARM_COLOR.dum_e}"></span>dum_e &nbsp; <span class="dot" style="background:${ARM_COLOR.dum_u}"></span>dum_u</div>`);
+  $('legend').innerHTML = rows.join('');
+}
+
+// ------------------------------------------------------------------ status panel
+function renderStatus(s) {
+  const rs = $('runstate');
+  const label_ = s.paused && s.run_state === 'running' ? 'paused' : s.run_state;
+  rs.textContent = label_;
+  rs.className = 'pill ' + ({ running: 'run', done: 'ok', failed: 'bad', paused: 'warn' }[label_] || '');
+  $('banner').classList.toggle('show', s.paused && s.run_state === 'running');
+  $('pause').disabled = !(s.run_state === 'running' && !s.paused);
+  $('resume').disabled = !(s.run_state === 'running' && s.paused);
+
+  const counts = {};
+  for (const st of s.steps) counts[st.state] = (counts[st.state] || 0) + 1;
+  const order = ['running', 'waiting', 'done', 'failed', 'pending', 'skipped'];
+  $('summary').innerHTML = order.filter((k) => counts[k]).map((k) => `<span><b>${counts[k]}</b> ${k}</span>`).join('') +
+    (s.error ? `<span style="color:var(--failed)">${esc(s.error)}</span>` : '');
+
+  const chips = [];
+  for (const e of s.events) chips.push(`<span class="chip">event: ${esc(e)}</span>`);
+  for (const [z, holder] of Object.entries(s.zones)) {
+    chips.push(`<span class="chip" style="${holder ? 'border:1px solid ' + (ARM_COLOR[holder] || '#888') : ''}">zone ${esc(z)}: ${holder ? esc(holder) : 'free'}</span>`);
+  }
+  $('sync').innerHTML = chips.length ? chips.join('') : 'no events or zones yet';
+
+  const list = $('steps');
+  const keepScroll = list.scrollTop;
+  // One column per arm: dum_e on the left, dum_u on the right (stacked when the panel is narrow).
+  // The number is the step's position in the yaml.
+  const lanes = { dum_e: [], dum_u: [] };
+  for (const st of s.steps) (lanes[st.arm] || (lanes[st.arm] = [])).push(st);
+  const row = (st) => `
+    <div class="step ${st.state}">
+      <div class="n">${st.id + 1}</div>
+      <div class="t">${esc(st.text)}</div>
+      <div class="st">${st.state}</div>
+      ${st.msg ? `<div class="m">${esc(st.msg)}</div>` : ''}
+    </div>`;
+  list.innerHTML = Object.entries(lanes).map(([arm, steps]) => {
+    const done = steps.filter((x) => x.state === 'done').length;
+    return `<section class="lane ${esc(arm)}"><h2>${esc(arm)}<small>${done}/${steps.length} done</small></h2>` +
+      (steps.length ? steps.map(row).join('') : '<div class="empty">no steps</div>') + '</section>';
+  }).join('');
+  list.scrollTop = keepScroll;
+}
+
+// ------------------------------------------------------------------ login (only when the server requires it)
+function toLogin() { location.href = '/login'; }
+fetch('/whoami').then(async (r) => {
+  if (r.status === 401) return toLogin();
+  if ((await r.json()).auth) $('logout').hidden = false;
+}).catch(() => {});
+$('logout').onclick = () => fetch('/logout', { method: 'POST' }).finally(toLogin);
+
+// ------------------------------------------------------------------ websocket
+let ws;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 4000);
+}
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { $('conn').textContent = 'connected'; $('conn').className = 'pill ok'; };
+  ws.onclose = () => {
+    $('conn').textContent = 'disconnected'; $('conn').className = 'pill bad';
+    // a closed socket can also mean the session expired: send the user back to the login page
+    fetch('/whoami').then((r) => { if (r.status === 401) toLogin(); }).catch(() => {});
+    setTimeout(connect, 2000);
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'model') buildModel(m);
+    else if (m.type === 'poses') applyPoses(m.poses);
+    else if (m.type === 'scene') buildSceneObjects(m.objects);
+    else if (m.type === 'config') buildConfig(m);
+    else if (m.type === 'status') renderStatus(m);
+    else if (m.type === 'ack' && !m.ok) toast(m.cmd + ' failed: ' + m.message);
+  };
+}
+connect();
+
+const send = (cmd) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ cmd })); };
+$('pause').onclick = () => send('pause');
+$('resume').onclick = () => send('resume');
+
+$('t-robot').onchange = (e) => (robotRoot.visible = e.target.checked);
+$('t-scene').onchange = (e) => (sceneRoot.visible = e.target.checked);
+$('t-markers').onchange = (e) => (markerRoot.visible = e.target.checked);
+$('t-grid').onchange = (e) => (grid.visible = e.target.checked);
+</script>
+</body>
+</html>

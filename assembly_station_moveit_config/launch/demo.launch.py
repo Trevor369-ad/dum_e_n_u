@@ -26,6 +26,8 @@ def merger(name, a, b, out, msg_type='sensor_msgs/msg/JointState'):
         }],
     )
 
+ui = Node(package="assembly_station_moveit_config", executable="sequence_ui_server.py",
+          output="screen", parameters=[{"port": 8080}])
 
 def generate_launch_description():
     moveit_config = MoveItConfigsBuilder(
@@ -42,5 +44,7 @@ def generate_launch_description():
         'joint_commands_merger',
         '/dum_e_joint_commands', '/dum_u_joint_commands',
         '/assembly_station_joint_commands'))
+
+    ld.add_action(ui)
 
     return ld
